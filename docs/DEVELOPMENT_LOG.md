@@ -35,3 +35,6 @@
 - First Ubuntu run passed the actual CAN preflight but exposed shallow checkout
   history in the patch check. Set checkout fetch-depth to 2 so HEAD^ exists.
   Kept the failed run as evidence; no merge was attempted with a failed check.
+
+- Final attribute review places the PDF binary rule after the default text rule,
+  ensuring source document bytes are preserved across platforms.
