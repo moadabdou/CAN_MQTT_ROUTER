@@ -17,7 +17,7 @@ static bool number(const char *key, unsigned fallback, unsigned min, unsigned ma
     char *end;
     errno = 0;
     unsigned long n = strtoul(s, &end, 0);
-    if (errno || !*s || *s == '-' || *s == '+' || *end || n < min || n > max) {
+    if (errno || *s < '0' || *s > '9' || *end || n < min || n > max) {
         snprintf(error, size, "Invalid %s: expected %u..%u", key, min, max);
         return false;
     }

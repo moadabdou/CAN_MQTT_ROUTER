@@ -14,7 +14,7 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 - Phase 1 branch feat/core-buffer-config: message/JSON, bounded synchronized FIFO,
   runtime config/QoS, CMake and unit/concurrency tests implemented.
-- Release and ASan/UBSan local checks pass. TSan/Ubuntu/quality checks pending.
+- Release, ASan/UBSan and TSan local checks pass. Ubuntu/quality checks pending.
 - CI expands incrementally; do not mistake foundation checks for full acceptance.
 
 ## Next

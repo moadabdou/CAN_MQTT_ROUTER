@@ -50,3 +50,8 @@
   with order/data integrity; Release checks remain enabled independently of assert.
 - PASS locally: Release and ASan/UBSan unit/concurrency tests. TSan and Ubuntu
   checks pending. CI now includes separate release/address/thread and C quality.
+
+- PASS: local TSan concurrent suite. Tightened numeric parsing to reject leading
+  whitespace and added regression coverage. Pinned formatter 18.1.8 locally to
+  match Ubuntu; all formatting now uses the same major version. Main now requires
+  all C tests and C quality checks as well as the real CAN preflight.

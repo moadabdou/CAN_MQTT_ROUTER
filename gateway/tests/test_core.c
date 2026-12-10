@@ -91,7 +91,7 @@ int main(void) {
     CHECK(cfg.capacity == 1024 && cfg.max_inflight == 32);
     CHECK(config_qos(&cfg, 0xFF) == 2 && config_qos(&cfg, 0x100) == 1);
     CHECK(config_qos(&cfg, 0x3FF) == 1 && config_qos(&cfg, 0x400) == 0);
-    const char *bad[] = {"", "-1", "+1", "0", "33", "2x", "9999999999999999999999999"};
+    const char *bad[] = {"", "-1", "+1", "0", "33", "2x", " 2", "9999999999999999999999999"};
     for (size_t i = 0; i < sizeof bad / sizeof *bad; ++i) {
         setenv("MAX_INFLIGHT", bad[i], 1);
         CHECK(!config_load(&cfg, err, sizeof err));
