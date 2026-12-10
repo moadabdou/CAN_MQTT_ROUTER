@@ -12,20 +12,19 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phases 0–6 merged via PRs #1–#7, with required Ubuntu checks passing per phase.
-- Phase 7 docs/release-acceptance rebased onto reviewed main. Operator/contributor
-  guides, ADRs, final test map, actionlint and main-CI-gated GHCR publication added.
-- Clean separate checkout passed fresh Release build, 3 CTest and 21 Python tests.
-- Need open final PR, verify all six Ubuntu gates, merge, then verify main CI and
-  Publish validated revision workflow/image/source/checksums/provenance artifacts.
+- Phases 0–7 implemented; final PR #8 merged at a70f7d6 after six green checks.
+- Main CI 48451656208 is running and should trigger first GHCR publication.
+- Artifact audit found v4 excluded hidden .artifacts logs despite green tests.
+  Current fix/ci-artifact-retention explicitly includes hidden files for scoped
+  test/release uploads. Must PR/merge green, then download actual evidence.
 
 ## Next
 
-1. Complete phase 7 PR and publication verification. Keep main protected.
-2. Record actual publication digest/run and completed status in a final docs PR
-   (publication of documentation-only revisions is automatic too).
-3. Remove own temporary test resources; retain ignored reports and no tracked
-   scratch/build files. End only when all P0/P1 acceptance is achieved.
+1. Verify corrected artifacts contain all 21-test JUnit, broker logs and benchmarks.
+2. Verify corrected main publication succeeds, pull/run by digest in workflow,
+   download release manifest/source/checksums and inspect OCI attestation entries.
+3. Record completed state and exact digest/run in a final documentation PR; all
+   functional tests already pass. Keep tree clean and only remove own resources.
 
 ## Conventions
 
