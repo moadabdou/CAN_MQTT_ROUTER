@@ -165,3 +165,7 @@
   exact tested SHA, with GHCR revision image, SBOM/provenance, source archive,
   checksums and immutable image-digest manifest. Publication is not yet verified.
 - Final acceptance and merges of container/fault phases remain pending.
+
+- Reviewed CLI output and added subprocess coverage for help, bad arguments,
+  invalid config before opening CAN, and missing interfaces. Expanded the final
+  T01–T09 traceability map with actual test names, environments and CI evidence.

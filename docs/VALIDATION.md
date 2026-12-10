@@ -21,3 +21,34 @@ A subscriber alone cannot prove publisher QoS; subscribe at QoS 2 and verify
 received QoS together with publisher-side completion accounting. Wait for SUBACK
 before traffic injection. Give every wait a deadline and isolate test identities.
 Do not treat GitHub VM measurements as hard real-time guarantees.
+
+## Implemented acceptance coverage
+
+| Test | Executable coverage | Verified environments |
+| --- | --- | --- |
+| T01 | test_core, test_can, test_exact_frames_and_qos | CachyOS and Ubuntu VM; all native variants |
+| T02 | test_core 100k concurrency/wraparound; initial-outage overflow and frozen-broker tests | CachyOS and Ubuntu VM |
+| T03 | test_exact_frames_and_qos, test_configurable_qos; QoS2 subscriber reports transmitted level | CachyOS and Ubuntu VM |
+| T04 | initial broker absence, broker restart, frozen broker/recovery | CachyOS and Ubuntu VM |
+| T05 | test_will_and_restart with stable gateway ID and broker alive | CachyOS and Ubuntu VM |
+| T06 | 10k uniquely numbered frames at 1kHz; RX/completed/subscriber set and means per QoS | CachyOS and Ubuntu VM |
+| T07 | offline, under-load and unacknowledged-publication shutdown | CachyOS and Ubuntu VM |
+| T08 | real preflight, C CAN I/O and deployed Compose smoke | CachyOS host and clean GitHub Ubuntu VM |
+| T09 | separate ASan+UBSan/TSan; FIFO and logger stress; integration suite | CachyOS and Ubuntu VM |
+| T10 | P2 resource profiles | Optional, not implemented |
+
+The pipeline runs 3 CTest cases plus explicit real CAN I/O, and Python unit/
+integration tests. See [local measurements](validation/2026-12-10-native.md)
+and workflow artifacts for per-run results. CLI tests also verify invalid settings,
+missing interfaces and help/argument behavior before any deployment.
+
+Evidence links:
+
+- [Native MQTT release/sanitizer acceptance](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/runs/48449163975)
+- [Simulator/replay and blocked-output logging](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/runs/48449886897)
+- [Deployed Ubuntu Compose and native suite](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/runs/48450286832)
+- [Expanded in-flight fault suite on stacked base](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/runs/48450619926)
+
+Later main runs include the cumulative suite. CI passes demonstrate observed
+behavior under those environments, not a proof against all races or every network
+failure. Full source and deployment configuration are reviewed via PRs.
