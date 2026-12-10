@@ -70,3 +70,7 @@
 - Phase 1 Ubuntu release/address/thread/preflight pass; quality found an Annex K
   portability warning for bounded snprintf/memset. Fix that precise checker in
   the core branch before merging; do not bypass the quality job.
+
+- Core PR #2 merged at 427bff3 with all five required Ubuntu checks passing.
+  Rebased CAN phase on reviewed main, preserving both log sections. Added the
+  real C SocketCAN test to every C build job, including ASan/UBSan and TSan.
