@@ -304,3 +304,11 @@
   growth (50ms target failed). Enable supported MOSQ_OPT_TCP_NODELAY to remove
   small-message TCP batching latency; keep the existing performance assertion.
   New-source sanitizer/native VM, frozen build and full CI checks remain pending.
+
+- PASS actual Ubuntu KVM guest after TCP_NODELAY: all three Release/address/thread
+  variants pass 29 Python tests, 4 CTest cases and real C CAN I/O. Strict 50ms
+  target is unchanged; previous 56ms sanitizer failure retained for traceability.
+- Frozen payload fallback was verified against exact SHA256 for packages whose
+  snapshot download returned 5xx. A subsequent index failure was isolated to the
+  unused multiverse component; restricted/multiverse removed from sources because
+  all project inputs are in main/universe. Full container/CI rerun required.

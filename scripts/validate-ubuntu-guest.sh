@@ -30,6 +30,6 @@ for variant in release address thread; do
     sudo env GATEWAY_BINARY="$PWD/build-$variant/gateway/can-mqtt-gateway" scripts/with-vcan.sh .venv/bin/pytest -q tests --junitxml=".artifacts/vm-$variant.xml"
 done
 GUEST
-scp -r -i "$identity" -P "$port" -o "UserKnownHostsFile=$known_hosts" "ubuntu@127.0.0.1:can-mqtt-$revision/.artifacts" "$output/guest-artifacts"
+scp -rp -i "$identity" -P "$port" -o "UserKnownHostsFile=$known_hosts" "ubuntu@127.0.0.1:can-mqtt-$revision/.artifacts" "$output/guest-artifacts"
 printf '%s\n' "$revision" > "$output/revision.txt"
 printf 'PASS: Ubuntu guest %s; log %s\n' "$revision" "$output/validation.log"
