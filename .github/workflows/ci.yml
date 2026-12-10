@@ -72,6 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update && sudo apt-get install -y clang-format-18 clang-tidy-18 libmosquitto-dev
+      - run: scripts/lint-workflows.sh
       - run: find gateway -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 clang-format-18 --dry-run --Werror
       - run: cmake -S . -B build
       - run: find gateway/src -name '*.c' -print0 | xargs -0 -n1 clang-tidy-18 -p build --checks='-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling' --warnings-as-errors='*'

@@ -169,3 +169,7 @@
 - Reviewed CLI output and added subprocess coverage for help, bad arguments,
   invalid config before opening CAN, and missing interfaces. Expanded the final
   T01–T09 traceability map with actual test names, environments and CI evidence.
+
+- PASS: actionlint 1.7.7 validates both workflows locally; download verified
+  against upstream checksum. Added the exact SHA256-pinned tool to C quality CI
+  to validate the new privileged publication workflow before merge.
