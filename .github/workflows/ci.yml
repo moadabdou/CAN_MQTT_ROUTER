@@ -28,3 +28,39 @@ jobs:
         run: sudo scripts/preflight.sh
       - name: Check patch whitespace
         run: git diff --check HEAD^ HEAD
+  core:
+    name: C tests (${{ matrix.sanitizer }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [release, address, thread]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Configure
+        env:
+          SAN: ${{ matrix.sanitizer }}
+        run: |
+          if [ "$SAN" = thread ]; then sudo sysctl -w vm.mmap_rnd_bits=28; fi
+          if [ "$SAN" = release ]; then SAN=""; fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSANITIZER="$SAN"
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure --output-junit results.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ctests-${{ matrix.sanitizer }}
+          path: |
+            build/results.xml
+            build/Testing/Temporary/
+  quality:
+    name: C quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: sudo apt-get update && sudo apt-get install -y clang-format-18 clang-tidy-18
+      - run: find gateway -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 clang-format-18 --dry-run --Werror
+      - run: cmake -S . -B build
+      - run: find gateway/src -name '*.c' -print0 | xargs -0 -n1 clang-tidy-18 -p build --checks='-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling' --warnings-as-errors='*'

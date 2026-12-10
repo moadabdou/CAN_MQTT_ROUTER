@@ -38,3 +38,25 @@
 
 - Final attribute review places the PDF binary rule after the default text rule,
   ensuring source document bytes are preserved across platforms.
+
+## 2026-12-10 — Phase 1 core
+
+- Foundation PR #1 merged at 9ded824e647b84dac0e51c6eb51b3088edd885de after
+  corrected Ubuntu preflight and whitespace checks passed.
+- Added durable docs/progress/STATE.md for resuming without chat context.
+- Added C11/CMake, strict warnings, separate sanitizers, classical CAN model,
+  exact JSON/topic encoding, bounded FIFO and runtime configuration/QoS rules.
+- Buffer tests cover wraparound, saturation, close and 100,000 concurrent messages
+  with order/data integrity; Release checks remain enabled independently of assert.
+- PASS locally: Release and ASan/UBSan unit/concurrency tests. TSan and Ubuntu
+  checks pending. CI now includes separate release/address/thread and C quality.
+
+- PASS: local TSan concurrent suite. Tightened numeric parsing to reject leading
+  whitespace and added regression coverage. Pinned formatter 18.1.8 locally to
+  match Ubuntu; all formatting now uses the same major version. Main now requires
+  all C tests and C quality checks as well as the real CAN preflight.
+
+- Ubuntu release/address/thread/preflight all pass. clang-tidy 18 enables an
+  Annex K migration checker under clang-analyzer-*; glibc does not implement
+  snprintf_s/memset_s. Excluded only that portability checker, retaining all other
+  analyzer checks and errors. All writes remain bounded and truncation-tested.
