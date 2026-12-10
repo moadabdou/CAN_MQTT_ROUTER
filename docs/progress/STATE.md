@@ -16,9 +16,12 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
   30516ea1625362dbbe96a03bb72ce78a6c0d39b9 (all Ubuntu checks green).
 - Phase 5 feat/compose-integration stacked on simulator branch. Dockerfiles,
   Compose, smoke test, Make commands and Ubuntu Compose CI added; local image
-  build running (logs .artifacts/compose-build.log). Files currently uncommitted.
-- Need finish local smoke, commit, rebase onto origin/main using simulator branch
-  as old base, push PR, require Ubuntu Compose and existing five gates.
+  build running (logs .artifacts/compose-build.log). Compose PR #6 is open.
+- Phase 5 is rebased onto reviewed main; require all six gates before merge.
+- Current branch test/resilience-performance stacks on phase 5. Two new tests
+  (paused-broker backpressure/recovery and in-flight abandonment) pass locally.
+- Legacy local Compose build remains running; inspect .artifacts/compose-build.log.
+  Buildx has now been installed for subsequent builds.
 - Root-created directories need chown to moadabdou before normal-account rebase.
 
 ## Next

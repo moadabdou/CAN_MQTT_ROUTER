@@ -135,3 +135,14 @@
   required-to-be-validated Ubuntu Compose CI. Local image build is in progress.
 - Top-level dependency pins are fixed; Ubuntu transitive security dependencies
   still resolve from signed archives. Image rebuilds are not claimed bit-identical.
+
+## 2026-12-10 — Phase 6 in-flight fault validation
+
+- Added a paused-broker scenario with 200 paced CAN frames: verified exactly 32
+  in flight, 8 queued, 160 FIFO drops, coherent accounting, then ordered recovery
+  of the oldest 40 frames after the broker resumes.
+- Added shutdown with 20 unacknowledged QoS 2 publications: all 20 are classified
+  as abandoned within the 300 ms drain budget plus thread cleanup tolerance.
+- PASS: both new real CAN/Mosquitto tests locally. Teardown resumes paused brokers
+  before terminating, so a failed assertion cannot leave a stopped process behind.
+- Compose PR #6 build/checks remain pending; phase 6 is stacked on that branch.
