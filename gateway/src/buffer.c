@@ -25,16 +25,41 @@ void buffer_destroy(Buffer *b) {
     pthread_mutex_destroy(&b->mutex);
     free(b->items);
 }
-bool buffer_push_locked(Buffer *b, const CANMessage *m) {
-    if (b->closed || b->count == b->capacity)
-        return false;
+BufferPushResult buffer_offer_locked(Buffer *b, const CANMessage *m) {
+    if (b->closed)
+        return BUFFER_REJECTED;
+    BufferPushResult result = BUFFER_ENQUEUED;
+    if (b->count == b->capacity) {
+        if (!b->priority_overflow)
+            return BUFFER_REJECTED;
+        size_t victim = b->count;
+        uint8_t lowest = m->priority;
+        for (size_t i = 0; i < b->count; ++i) {
+            uint8_t priority = b->items[(b->tail + i) % b->capacity].priority;
+            if (priority < lowest) {
+                lowest = priority;
+                victim = i;
+            }
+        }
+        if (victim == b->count)
+            return BUFFER_REJECTED;
+        /* Retain FIFO order among survivors; the admitted frame is newest. */
+        for (size_t i = victim; i + 1 < b->count; ++i)
+            b->items[(b->tail + i) % b->capacity] = b->items[(b->tail + i + 1) % b->capacity];
+        b->head = (b->head + b->capacity - 1) % b->capacity;
+        --b->count;
+        result = BUFFER_REPLACED;
+    }
     b->items[b->head] = *m;
     b->head = (b->head + 1) % b->capacity;
     ++b->count;
     if (b->count > b->high_water)
         b->high_water = b->count;
     pthread_cond_signal(&b->not_empty);
-    return true;
+    return result;
+}
+bool buffer_push_locked(Buffer *b, const CANMessage *m) {
+    return buffer_offer_locked(b, m) != BUFFER_REJECTED;
 }
 bool buffer_pop_locked(Buffer *b, CANMessage *m) {
     if (!b->count)

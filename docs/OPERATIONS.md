@@ -164,3 +164,29 @@ asserts scrape health/metrics, exercises Grafana with Chromium, stops/restarts t
 broker, and saves healthy/offline/recovered screenshots plus a resilience view.
 Reports, browser errors and service logs are retained under ignored .artifacts/;
 CI uploads them as grafana-visual-evidence. Test services and volumes are removed.
+
+## DBC and standard CAN tools
+
+Install hash-locked dependencies with `.venv/bin/pip install --require-hashes -r
+tests/requirements.txt`. Native CachyOS can use `scripts/install-can-tools.sh` to
+build checksum-pinned can-utils under ignored .scratch/tools; tests automatically
+include that location. Ubuntu CI and the test-tools image use the same source pin.
+
+```sh
+CAN_INTERFACE=vcan0 .venv/bin/python -m simulator.simulator normal --duration 10 --dbc simulator/dbc/vehicle.dbc
+.venv/bin/python -m simulator.consumer --host 127.0.0.1 --count 10
+.scratch/tools/cangen vcan0 -g 1 -n 10000 -I 321 -L 8 -D i
+.scratch/tools/canplayer -I simulator/traces/demo.log -t vcan0=can0
+```
+
+The DBC defines speed (km/h), signed temperature (degC), battery voltage (V) and
+an emergency alarm. Decoding belongs to the consumer, so the gateway continues
+publishing raw generic JSON. python-can now supplies the simulator's SocketCAN
+transport. Existing raw JSONL replay remains supported alongside canplayer logs.
+
+Set OVERFLOW_POLICY=priority to admit a critical/important frame by evicting the
+oldest queued frame from a strictly lower class (lowest class first). Surviving
+frames keep FIFO order; equal/lower arrivals are rejected when full. Classes use
+CAN ID ranges independently of QOS_CRITICAL/IMPORTANT/NORMAL values. Default
+OVERFLOW_POLICY=drop-newest preserves the original policy. priority_evicted and
+can_mqtt_priority_evicted_total distinguish eviction from rejected arrivals.

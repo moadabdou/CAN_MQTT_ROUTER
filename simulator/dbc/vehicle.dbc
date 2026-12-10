@@ -1,0 +1,19 @@
+VERSION "CAN MQTT demonstration 1.0"
+
+NS_ :
+BS_:
+BU_: Vehicle Gateway
+
+BO_ 256 VehicleSpeed: 2 Vehicle
+ SG_ Speed : 7|16@0+ (0.01,0) [0|250] "km/h" Gateway
+
+BO_ 512 Temperature: 2 Vehicle
+ SG_ Temperature : 7|16@0- (0.01,0) [-40|150] "degC" Gateway
+
+BO_ 768 Battery: 2 Vehicle
+ SG_ Voltage : 7|16@0+ (0.001,0) [0|65.535] "V" Gateway
+
+BO_ 16 Emergency: 1 Vehicle
+ SG_ Alarm : 0|8@1+ (1,0) [0|1] "" Gateway
+
+VAL_ 16 Alarm 0 "clear" 1 "active";

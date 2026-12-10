@@ -25,6 +25,12 @@ static bool number(const char *key, unsigned fallback, unsigned min, unsigned ma
     return true;
 }
 bool config_load(Config *c, char *error, size_t size) {
+    const char *policy = env("OVERFLOW_POLICY", "drop-newest");
+    if (strcmp(policy, "drop-newest") && strcmp(policy, "priority")) {
+        snprintf(error, size, "Invalid OVERFLOW_POLICY: drop-newest or priority");
+        return false;
+    }
+    c->priority_overflow = !strcmp(policy, "priority");
     c->metrics_bind = env("METRICS_BIND", "127.0.0.1");
     c->can_interface = env("CAN_INTERFACE", "vcan0");
     c->mqtt_host = env("MQTT_HOST", "127.0.0.1");
@@ -59,4 +65,8 @@ int config_qos(const Config *c, uint32_t id) {
     return (int)(id <= c->critical_max    ? c->qos_critical
                  : id <= c->important_max ? c->qos_important
                                           : c->qos_normal);
+}
+
+unsigned config_priority(const Config *c, uint32_t id) {
+    return id <= c->critical_max ? 2U : id <= c->important_max ? 1U : 0U;
 }

@@ -41,6 +41,7 @@ services:
       MQTT_HOST: broker
       MQTT_PORT: 1883
       MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-can-mqtt-compose}
+      OVERFLOW_POLICY: ${OVERFLOW_POLICY:-drop-newest}
       BUFFER_CAPACITY: ${BUFFER_CAPACITY:-1024}
       MAX_INFLIGHT: ${MAX_INFLIGHT:-32}
       DRAIN_TIMEOUT_MS: ${DRAIN_TIMEOUT_MS:-5000}
