@@ -12,24 +12,19 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phases 0–4 merged. Simulator PR #5 merge:
-  30516ea1625362dbbe96a03bb72ce78a6c0d39b9 (all Ubuntu checks green).
-- Phase 5 feat/compose-integration stacked on simulator branch. Dockerfiles,
-  Compose, smoke test, Make commands and Ubuntu Compose CI added; local image
-  build running (logs .artifacts/compose-build.log). Compose PR #6 is open.
-- Phase 5 is rebased onto reviewed main; require all six gates before merge.
-- Current branch test/resilience-performance stacks on phase 5. Two new tests
-  (paused-broker backpressure/recovery and in-flight abandonment) pass locally.
-- Legacy local Compose build remains running; inspect .artifacts/compose-build.log.
-  Buildx has now been installed for subsequent builds.
-- Root-created directories need chown to moadabdou before normal-account rebase.
+- Phases 0–5 merged. Compose PR #6 passed all six Ubuntu gates and local smoke.
+- Phase 6 PR #7 all checks passed on stacked base; rebased onto main and must
+  repeat checks on new head. Current branch test/resilience-performance.
+- Phase 7 docs/release-acceptance holds docs and publication workflow, stacked
+  on old phase 6 cbfdb6b. Rebase it after phase 6 merge.
 
 ## Next
 
-1. Complete phase 5 real Compose tests on host and Ubuntu; merge green PR.
-2. Phase 6 paused-broker/in-flight backpressure tests and benchmark evidence.
-3. Phase 7 operator/architecture/release docs, artifact pipeline and clean-checkout
-   acceptance. Continue until all P0/P1 gates complete; P2 dashboards optional.
+1. Merge phase 6 only after rerun passes.
+2. Rebase/open phase 7 PR; add final validation matrix/evidence and review commands.
+3. Clean-checkout native acceptance, six Ubuntu gates, merge docs/release PR.
+4. Verify main CI and publish workflow/image/artifacts succeed, clean own resources,
+   update final durable state through a green PR if needed. No P2 UI required.
 
 ## Conventions
 

@@ -152,3 +152,8 @@
   a link to passing Ubuntu integration evidence. Nominal targets are met locally.
 - Ubuntu Compose smoke passes on PR #6; local legacy image build is still pending.
   Starting expanded phase 6 Ubuntu checks as a stacked PR while that completes.
+
+- Compose PR #6 merged after all six Ubuntu checks and the local deployed
+  container smoke passed. Local test stack, network and namespace were removed.
+  Expanded fault PR #7 also passed all six checks on its stacked base; rebasing
+  onto reviewed main and repeating required checks before merging.
