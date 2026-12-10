@@ -12,20 +12,21 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phases 0–3 merged. MQTT PR #4 merge: 85850ccd00643348be97de01dca606422a43e4b0.
-  All Ubuntu release/ASan+UBSan/TSan integration/load and quality checks pass.
-- Phase 4 feat/observability-simulator: simulator/replay, trace, unit tests,
-  actual simulator integration and blocked-output logger test implemented.
-- Local CTest (3 tests) and Python suite (16 tests) pass. Phase 4 PR pending.
-- Phase 3 explicit network-loop retry fixes Ubuntu 2.0 vs host 2.1 initial failure.
+- Phases 0–4 merged. Simulator PR #5 merge:
+  30516ea1625362dbbe96a03bb72ce78a6c0d39b9 (all Ubuntu checks green).
+- Phase 5 feat/compose-integration stacked on simulator branch. Dockerfiles,
+  Compose, smoke test, Make commands and Ubuntu Compose CI added; local image
+  build running (logs .artifacts/compose-build.log). Files currently uncommitted.
+- Need finish local smoke, commit, rebase onto origin/main using simulator branch
+  as old base, push PR, require Ubuntu Compose and existing five gates.
+- Root-created directories need chown to moadabdou before normal-account rebase.
 
 ## Next
 
-1. Phase 4 Ubuntu gates and merge.
-2. Phase 5 Docker/Compose shared CAN namespace, readiness and smoke verification.
-3. Phase 6 in-flight failures/backpressure and benchmark evidence.
-4. Phase 7 complete operator/architecture/release documentation, artifacts and
-   clean-checkout acceptance. Update log and state in every phase.
+1. Complete phase 5 real Compose tests on host and Ubuntu; merge green PR.
+2. Phase 6 paused-broker/in-flight backpressure tests and benchmark evidence.
+3. Phase 7 operator/architecture/release docs, artifact pipeline and clean-checkout
+   acceptance. Continue until all P0/P1 gates complete; P2 dashboards optional.
 
 ## Conventions
 

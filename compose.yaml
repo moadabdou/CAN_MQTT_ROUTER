@@ -1,0 +1,67 @@
+name: can-mqtt-router
+services:
+  broker:
+    user: mosquitto
+    image: eclipse-mosquitto:2.0.22@sha256:81a6193ae693942a3231cd3ac52875b02b7e3a19da671b2fb4b55cc874c5b279
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: [CMD, mosquitto_pub, -h, localhost, -t, healthcheck, -m, ready]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  can-bus:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: can-bus
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, "ip -o link show dev vcan0 | grep -q '<[^>]*UP'"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: runtime
+    network_mode: service:can-bus
+    depends_on:
+      can-bus: {condition: service_healthy}
+      broker: {condition: service_healthy}
+    environment:
+      CAN_INTERFACE: vcan0
+      MQTT_HOST: broker
+      MQTT_PORT: 1883
+      MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-can-mqtt-compose}
+      BUFFER_CAPACITY: ${BUFFER_CAPACITY:-1024}
+      MAX_INFLIGHT: ${MAX_INFLIGHT:-32}
+      DRAIN_TIMEOUT_MS: ${DRAIN_TIMEOUT_MS:-5000}
+      QOS_CRITICAL: ${QOS_CRITICAL:-2}
+      QOS_IMPORTANT: ${QOS_IMPORTANT:-1}
+      QOS_NORMAL: ${QOS_NORMAL:-0}
+      QOS_CRITICAL_MAX: ${QOS_CRITICAL_MAX:-0xFF}
+      QOS_IMPORTANT_MAX: ${QOS_IMPORTANT_MAX:-0x3FF}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    stop_grace_period: 8s
+  simulator:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: test-tools
+    network_mode: service:can-bus
+    depends_on:
+      gateway: {condition: service_started}
+    environment: {CAN_INTERFACE: vcan0}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: [python, -m, simulator.simulator]
+    command: [normal, --duration, '60']

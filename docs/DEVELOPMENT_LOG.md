@@ -120,3 +120,18 @@
   corrected Ubuntu integration/sanitizer/load checks passed. Phase 4 locally passes
   3 CTest and 16 Python tests. Fixed Python test-module name collision found by
   full-suite collection; kept distinct unit/integration test filenames.
+
+## 2026-12-10 — Phase 5 container deployment (in progress)
+
+- Simulator/logger PR #5 merged at 30516ea1625362dbbe96a03bb72ce78a6c0d39b9
+  after all Ubuntu gates passed, including 16 Python and 3 C tests per build.
+- Added digest-pinned Ubuntu/Mosquitto images and exact top-level apt/Python
+  package pins. Multi-stage build separates compiler from non-root runtime.
+- Compose shares the can-bus namespace between gateway, simulator and tests;
+  only can-bus gets NET_ADMIN, no permanent privileged containers or host ports.
+  Broker and CAN readiness gate startup; smoke test waits for SUBACK and retained
+  online before injecting an exact frame through the deployed gateway container.
+- Added isolated Compose test lifecycle with logs and teardown, Make commands and
+  required-to-be-validated Ubuntu Compose CI. Local image build is in progress.
+- Top-level dependency pins are fixed; Ubuntu transitive security dependencies
+  still resolve from signed archives. Image rebuilds are not claimed bit-identical.
