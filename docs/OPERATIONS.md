@@ -2,8 +2,8 @@
 
 ## Supported environments
 
-Linux with SocketCAN, CAN_RAW and vcan. Native CachyOS and GitHub-hosted Ubuntu
-24.04 are tested. Docker Engine shares the Linux kernel; Docker Desktop is not a
+Linux with SocketCAN, CAN_RAW and vcan. Native CachyOS, a native Ubuntu 24.04.5
+KVM guest and GitHub-hosted Ubuntu 24.04 are tested. Docker Engine shares the Linux kernel; Docker Desktop is not a
 guaranteed target. Virtual CAN does not model electrical faults or physical bus
 arbitration. Classical CAN only (standard/extended IDs, 0–8 payload bytes).
 
@@ -85,6 +85,9 @@ follow C base-0 parsing (octal); use ordinary decimal or explicit 0x notation.
 | QOS_CRITICAL | 2 | 0, 1 or 2 |
 | QOS_IMPORTANT | 1 | 0, 1 or 2 |
 | QOS_NORMAL | 0 | 0, 1 or 2 |
+| OVERFLOW_POLICY | drop-newest | drop-newest or priority |
+| METRICS_PORT | 0 (disabled) | 0–65535; nonzero enables /metrics |
+| METRICS_BIND | 127.0.0.1 | IPv4 bind address |
 
 Compose exposes the queue/QoS/client settings through environment substitution.
 To override other settings, add an explicit Compose override for gateway.environment.
@@ -95,7 +98,8 @@ lab broker; remote TLS/auth deployment would require additional configuration.
 
 Gateway stdout is JSON Lines: `metrics` once per second and `summary` on graceful
 exit. received/completed/dropped/pending preserve the accounting invariant.
-`fifo_dropped` is drop-newest, `abandoned` is shutdown loss, `kernel_dropped` is
+`fifo_dropped` counts rejected/evicted queue frames, `priority_evicted` isolates
+priority evictions, `abandoned` is shutdown loss, `kernel_dropped` is
 observed CAN socket overflow. RTR, error and invalid frames are counted separately.
 `qos_completed` and `latency_mean_ms` arrays are ordered QoS 0/1/2. QoS 0 measures
 local send, not broker acknowledgment. `max_inflight` includes status messages;
@@ -114,8 +118,9 @@ output rejection. See the benchmark evidence for actual measurements.
 | No final summary | SIGKILL cannot log; blocked logger output can discard reports; use normal SIGTERM and keep stdout drainable |
 | TSan startup mapping failure | Use the CI VM setting vm.mmap_rnd_bits=28 in a disposable test environment; don't suppress race findings |
 
-No dashboard is required or bundled in P0/P1. Operator output and actual protocol
-behavior are verified; optional Grafana/Prometheus/DBC/resource profiles remain P2.
+The requested P2 extensions are included. Grafana/Prometheus are opt-in services;
+structured JSON metrics remain available without them. DBC decoding stays in the
+simulator/consumer. See the monitoring and resource sections below.
 
 ## Published revisions and rollback
 

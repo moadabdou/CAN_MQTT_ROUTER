@@ -1,6 +1,6 @@
 # ADR 001 — Bounded concurrency and coherent accounting
 
-Status: accepted for P0/P1.
+Status: accepted; extended for requested v2 priority admission and monitoring.
 
 RX, application TX, libmosquitto network I/O and asynchronous logging have separate
 execution paths. The application drives libmosquitto's loop in a dedicated
@@ -19,8 +19,14 @@ the publication mutex. The client is marked threaded, preventing synchronous
 QoS 0 completion from re-entering a locked publication operation.
 
 At most 32 accepted publications exist, including online/offline control messages.
-FIFO capacity defaults to 1024 and full queues reject newest frames. No priority
-reordering occurs. One additional local pending data frame may exist. Accepted
+FIFO capacity defaults to 1024; full queues reject newest frames by default.
+Opt-in priority overflow evicts the oldest queued frame in the lowest strictly
+lower class. Surviving frames retain FIFO order and the admitted frame appends.
+Class is determined by CAN ID ranges independently of configured MQTT QoS. Both
+rejection and eviction count as FIFO loss; priority_evicted isolates evictions.
+The bounded linear scan/shift runs under the FIFO mutex only on full-queue
+priority admission; unusually large configured capacities increase lock work.
+One additional local pending data frame may exist. Accepted
 messages belong to libmosquitto until completion or process shutdown; application
 code does not blindly duplicate them during reconnection.
 
@@ -32,3 +38,7 @@ the FIFO mutex. Kernel/disk scheduling is not a hard real-time guarantee.
 
 Tests cover 100k concurrent FIFO messages, sanitizer integration, frozen-broker
 bounds, exact accounting, 100k blocked-output log records and bounded drain.
+
+The opt-in HTTP metrics service uses a separate thread and coherent snapshots.
+Socket I/O has deadlines and runs outside the FIFO lock. Slow HTTP clients do not
+block CAN RX or bounded shutdown; integration tests exercise both cases.

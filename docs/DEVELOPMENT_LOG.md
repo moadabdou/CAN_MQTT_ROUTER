@@ -326,3 +326,29 @@
   clean gateway builds compare byte-for-byte (SHA256 c1fec96c83515a966572b2e0b03e28a8858d8ff676427a21d6f2570a8432dd00).
   Nine resource profiles are being repeated; updated Ubuntu CI remains pending.
   Requirements: EF-11, ENF-05/06, T08/T10. Existing VM reports remain preserved.
+
+## 2026-12-10 — Full v2 acceptance reconciliation
+
+- PR #14 merged at 5db3e5a9e9afb7099f5924018b7145b58ab95eb3 after all eight
+  Ubuntu gates passed at 0fc0077 (run 48462579207). Downloaded and parsed actual
+  native/deployed JUnit: 29 tests, no failures/errors/skips. All nine Ubuntu
+  resource profiles receive/complete 10,000 frames with zero gateway/pre-RX loss;
+  clean executable hashes match. Grafana artifact has four screenshots, PASS
+  scrape/accounting/reconnection report and no browser errors.
+- Resumed local deployed run also passes 29 tests and all nine profiles. Measured
+  memory samples and CPU throttling are recorded separately from guarantees.
+  Existing actual Ubuntu KVM XML confirms 4 CTest +29 Python passes in each
+  Release/ASan+UBSan/TSan variant; guest reports and earlier failure remain intact.
+- Inspected healthy/outage and new offline/recovered Grafana pixels. One saved
+  CI chart appeared to exceed the inflight bound; a fresh isolated replay captured
+  actual Grafana query responses and Prometheus history: inflight maximum 3, all
+  checks pass and replay pixels show the correct range. No gateway-bound violation
+  was reproduced. Strengthened the browser check from only the final sample to
+  the maximum across the full five-minute scraped history, recording it with the
+  configured limit in the report. This covers observed samples, not every event.
+- Reconciled README, operations, acceptance/requirement map, ADRs, development plan
+  and resume state with delivered P2 behavior and dated evidence. Physical CAN
+  and Windows validation remain explicitly excluded. No new runtime behavior.
+- PASS: Markdown relative links, whitespace, shell syntax and source syntax;
+  full browser replay with historical-bound assertion. Final PR/main eight-gate
+  validation and exact-revision publication are required before chat handoff.

@@ -16,6 +16,9 @@ make native-test
 make resilience
 make benchmark
 make compose-test
+make container-test
+make resource-profiles
+make monitor-test
 cmake -S . -B build-asan -DSANITIZER=address -DCMAKE_BUILD_TYPE=Debug
 cmake --build build-asan --parallel 2
 ctest --test-dir build-asan --output-on-failure
@@ -30,8 +33,8 @@ Release tests use CHECK macros that stay active with NDEBUG. Never replace a rea
 CAN preflight failure with a skip. Workflow artifacts preserve JUnit, logs and raw
 benchmark reports on failure as well as success.
 
-CI requires Ubuntu foundation, release/address/thread tests, C quality and Ubuntu
-Compose. Each native variant runs the whole Python suite, including failure and
+CI requires eight gates: Ubuntu foundation, release/address/thread tests, C quality,
+Ubuntu Compose, Grafana visual verification, and Container resilience and resources. Each native variant runs the whole Python suite, including failure and
 load scenarios. Proposed performance numbers are measured, not universal hardware
 guarantees. See docs/VALIDATION.md for the requirement map and validation reports.
 

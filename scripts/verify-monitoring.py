@@ -95,7 +95,11 @@ def main():
                  'broker reconnection', 60)
         capture('can-overview','overview','grafana-overview-recovered.png','ONLINE')
         assert scalar('can_mqtt_accounting_ok') == 1
-        assert scalar('can_mqtt_inflight') <= 32
+        # Check every scraped sample through the outage, not only the final value.
+        maximum_inflight = scalar('max_over_time(can_mqtt_inflight[5m])')
+        inflight_limit = scalar('can_mqtt_inflight_limit')
+        assert maximum_inflight is not None and inflight_limit is not None
+        assert 0 <= maximum_inflight <= inflight_limit <= 32
         assert scalar('can_mqtt_queue_high_water') == 1024
         assert scalar('can_mqtt_dropped_total') > 0
         assert all(math.isfinite(x) for x in query('histogram_quantile(0.95, sum by (le,qos) (rate(can_mqtt_publication_latency_seconds_bucket[1m])))'))
@@ -105,6 +109,7 @@ def main():
                   received=scalar('can_mqtt_received_total'), completed=scalar('can_mqtt_completed_total'),
                   dropped=scalar('can_mqtt_dropped_total'), reconnections=scalar('can_mqtt_reconnections_total'),
                   accounting_ok=scalar('can_mqtt_accounting_ok'), browser_errors=errors,
+                  maximum_inflight_observed=maximum_inflight, inflight_limit=inflight_limit,
                   dashboards={k:v['dashboard']['title'] for k,v in dashboards.items()})
     (args.output/'monitoring-report.json').write_text(json.dumps(report, indent=2)+'\n')
     print(json.dumps(report, indent=2))
