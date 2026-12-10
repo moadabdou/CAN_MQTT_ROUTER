@@ -190,3 +190,40 @@ frames keep FIFO order; equal/lower arrivals are rejected when full. Classes use
 CAN ID ranges independently of QOS_CRITICAL/IMPORTANT/NORMAL values. Default
 OVERFLOW_POLICY=drop-newest preserves the original policy. priority_evicted and
 can_mqtt_priority_evicted_total distinguish eviction from rejected arrivals.
+
+## Deployed faults and resource profiles
+
+`make container-test` runs the full common acceptance suite against actual runtime
+image containers, including broker restart/kill/pause, Will, shutdown, metrics,
+priority admission, DBC and CAN tools. `make resource-profiles` additionally runs
+all nine CPU 1/.5/.25 x RAM 128/64/32MiB combinations with 10k frames at 1kHz.
+Only the gateway is constrained; broker and test runner are not. CPU quota is not
+an embedded clock-frequency simulation. JSON/Markdown reports retain observed
+memory/throttling, loss and per-QoS latencies under ignored .artifacts/.
+
+The transient integration runner mounts the local Docker socket and checks its
+project labels before controlling containers. This is test tooling only; no
+production service mounts it. Unique test projects and EXIT cleanup remove all
+created services, namespaces and labelled ephemeral containers.
+
+The runner uses the invoking user's UID/GID for writable reports, with the Docker
+socket's group added explicitly. Set ARTIFACT_HOST_DIR to an absolute writable
+directory to retain reports elsewhere (for example when older root-owned reports
+already exist). Broker image lookup uses the exact digest in Compose.
+
+Docker dependencies resolve from signed Ubuntu snapshot 20261209T000000Z, with
+TLS bootstrapped from an integrity-pinned public CA package. Exact package payloads
+may be fetched from the ordinary archive only when they match the snapshot's
+SHA256; no dependency-version fallback occurs. Installed package manifests are
+stored in the image. Python locks include full hashes. A build check compiles the
+gateway twice in different clean build directories and compares executable bytes.
+Image attestations/build timestamps may differ; use published image digests for
+exact artifact identity. Update snapshot/pins through a green PR.
+
+For native Ubuntu VM validation, provide an Ubuntu SSH guest with build tools,
+libmosquitto, Python venv, curl and kernel CAN/vcan modules. Use
+`scripts/validate-ubuntu-guest.sh PORT IDENTITY_FILE KNOWN_HOSTS_FILE` to archive the
+current source revision, run real preflight, build and run the full suite in
+Release/ASan+UBSan/TSan, and retrieve evidence. VM_SOURCE_REVISION can select a
+specific reviewed commit. TSan's vm.mmap_rnd_bits=28 adjustment is confined to the
+disposable guest. No physical CAN or Windows-hosted VM is claimed.

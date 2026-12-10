@@ -1,3 +1,18 @@
+# Active final validation phase
+
+Monitoring #12 and DBC/priority/tools #13 merged (main fe9e6d2). Worktree
+.scratch/containers, branch test/compose-resources, PR #14 adds deployed faults,
+nine CPU/RAM profiles, frozen dependencies and native Ubuntu VM evidence.
+All three Ubuntu KVM variants passed 29 Python/4 C tests and real CAN I/O at
+ab1e8a4 after TCP_NODELAY; logs remain in .artifacts/native-ubuntu-vm. VM is stopped.
+Seven of eight PR gates passed at d74e0ab. Container gate failed before tests:
+digest-only broker pull had no plain tag, and cap-dropped root could not write
+CI-owned reports. Fixes use exact Compose broker ref and host UID/GID/socket group.
+Local repaired run passes 29 deployed tests and binary reproducibility; resource
+matrix rerun and updated CI pending. Finish #14 with eight green gates, reconcile
+final docs/evidence in docs/v2-complete, verify main publication and clean test
+resources. Do not claim physical CAN or Windows validation.
+
 # Current extension progress
 
 Monitoring PR #12 merged (53245f0), actual Grafana pixels inspected, seven CI

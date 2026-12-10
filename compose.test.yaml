@@ -13,3 +13,30 @@ services:
       MQTT_PORT: 1883
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  integration:
+    profiles: [validation]
+    user: "${TEST_UID:-1000}:${TEST_GID:-1000}"
+    group_add: ["${DOCKER_GID:-0}"]
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      target: test-tools
+    network_mode: service:can-bus
+    depends_on:
+      can-bus: {condition: service_healthy}
+    environment:
+      CAN_INTERFACE: vcan0
+      TEST_BACKEND: compose
+      TEST_PROJECT: ${TEST_PROJECT:-unset}
+      CAN_BUS_CONTAINER: ${CAN_BUS_CONTAINER:-unset}
+      GATEWAY_TEST_IMAGE: ${GATEWAY_TEST_IMAGE:-unset}
+      BROKER_TEST_IMAGE: ${BROKER_TEST_IMAGE:-unset}
+      ARTIFACT_HOST_DIR: ${ARTIFACT_HOST_DIR:-unset}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${ARTIFACT_HOST_DIR:-./.artifacts}:/app/.artifacts
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: []
+    command: [python, -m, pytest, -q, tests, -o, cache_dir=.artifacts/pytest-cache, '--junitxml=.artifacts/container-junit.xml']

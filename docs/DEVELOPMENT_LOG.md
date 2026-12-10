@@ -280,3 +280,49 @@
 - PASS locally: 29 Python tests and 4 CTest cases. Generated hash-locked common
   and browser dependencies; verified installation with --require-hashes. Ubuntu
   and separate sanitizer gates must pass before merging this phase.
+
+## 2026-12-10 — Production-container, resource and native VM validation
+
+- DBC/priority/tools PR #13 merged at fe9e6d2a40cf290972c46f3846a79676efa59edc
+  after all seven Ubuntu gates, including Grafana visuals, passed.
+- Added a label-scoped Docker API backend so the common 29-test acceptance suite
+  runs against actual non-root production gateway and Mosquitto containers in the
+  CAN namespace. The transient test runner alone mounts Docker control; production
+  services do not. Namespace/project ownership is checked before control/cleanup.
+- PASS locally: full 29-test deployed suite and all nine 1/.5/.25 CPU x 128/64/32MiB
+  profiles. Each profile completed 10,000 frames at 1kHz with zero gateway drops.
+  Docker-applied quotas, memory usage, throttling, accounting and latencies recorded.
+- Added signed dated Ubuntu snapshot metadata, integrity-pinned CA bootstrap,
+  hash-verified Python locks and SOURCE_DATE_EPOCH. Snapshot payload 5xx errors
+  prompted an exact-SHA256 mirror download helper: metadata/version/hash remain
+  frozen; alternate package bytes must match the signed snapshot hash.
+- Booted real Ubuntu 24.04.5 KVM guest from verified official cloud image SHA256
+  04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94.
+  Installed matching 6.8.0-147-generic extra modules because vcan was initially
+  absent. Native preflight and Release 29 Python/4 C tests pass.
+- ASan guest run preserved zero loss but exposed 56.34ms QoS2 mean with queue
+  growth (50ms target failed). Enable supported MOSQ_OPT_TCP_NODELAY to remove
+  small-message TCP batching latency; keep the existing performance assertion.
+  New-source sanitizer/native VM, frozen build and full CI checks remain pending.
+
+- PASS actual Ubuntu KVM guest after TCP_NODELAY: all three Release/address/thread
+  variants pass 29 Python tests, 4 CTest cases and real C CAN I/O. Strict 50ms
+  target is unchanged; previous 56ms sanitizer failure retained for traceability.
+- Frozen payload fallback was verified against exact SHA256 for packages whose
+  snapshot download returned 5xx. A subsequent index failure was isolated to the
+  unused multiverse component; restricted/multiverse removed from sources because
+  all project inputs are in main/universe. Full container/CI rerun required.
+
+## 2026-12-10 — Resume container CI portability fixes
+
+- Resumed PR #14: seven Ubuntu gates passed, but container acceptance failed before
+  execution because Docker's digest pull did not create the unpinned broker tag.
+  Resolve the broker's exact Compose image reference and inspect its local ID.
+- The same run exposed report permission failures: cap-dropped root cannot write
+  CI-user-owned bind mounts. Run the transient test tool as the host UID/GID,
+  adding only the Docker socket group; keep production container users unchanged.
+  Place pytest cache beside writable reports and allow ARTIFACT_HOST_DIR override.
+- PASS locally: repaired runner executes all 29 production-container tests; two
+  clean gateway builds compare byte-for-byte (SHA256 c1fec96c83515a966572b2e0b03e28a8858d8ff676427a21d6f2570a8432dd00).
+  Nine resource profiles are being repeated; updated Ubuntu CI remains pending.
+  Requirements: EF-11, ENF-05/06, T08/T10. Existing VM reports remain preserved.
