@@ -115,3 +115,8 @@
 - Phase 3 Ubuntu uncovered initial-connect retry behavior differing between
   libmosquitto 2.0 and 2.1. All other seven integration scenarios pass on Ubuntu.
   Fix explicit retry in phase 3 before merging; preserve the failed evidence.
+
+- MQTT PR #4 merged at 85850ccd00643348be97de01dca606422a43e4b0 after all
+  corrected Ubuntu integration/sanitizer/load checks passed. Phase 4 locally passes
+  3 CTest and 16 Python tests. Fixed Python test-module name collision found by
+  full-suite collection; kept distinct unit/integration test filenames.
