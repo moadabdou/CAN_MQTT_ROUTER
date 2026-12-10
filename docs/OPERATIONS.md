@@ -1,0 +1,118 @@
+# Operation and troubleshooting
+
+## Supported environments
+
+Linux with SocketCAN, CAN_RAW and vcan. Native CachyOS and GitHub-hosted Ubuntu
+24.04 are tested. Docker Engine shares the Linux kernel; Docker Desktop is not a
+guaranteed target. Virtual CAN does not model electrical faults or physical bus
+arbitration. Classical CAN only (standard/extended IDs, 0–8 payload bytes).
+
+## Native setup
+
+Ubuntu: install `build-essential cmake pkg-config libmosquitto-dev mosquitto
+mosquitto-clients python3-venv iproute2 kmod clang-format-18 clang-tidy-18` with apt.
+CachyOS: install `base-devel cmake ninja mosquitto python clang docker
+docker-compose docker-buildx` with pacman using the normal system update policy.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r tests/requirements.txt
+make check
+make build
+```
+
+`make check` uses a temporary interface and deletes it. To run a persistent demo,
+create your own bus (choose another name if vcan0 already exists):
+
+```sh
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set dev vcan0 up
+mosquitto -c infrastructure/mosquitto/mosquitto.conf
+# Separate terminals:
+CAN_INTERFACE=vcan0 MQTT_HOST=127.0.0.1 build/gateway/can-mqtt-gateway
+mosquitto_sub -h 127.0.0.1 -t 'can/#' -q 2 -v
+CAN_INTERFACE=vcan0 .venv/bin/python -m simulator.simulator normal --duration 10
+CAN_INTERFACE=vcan0 .venv/bin/python -m simulator.simulator emergency
+CAN_INTERFACE=vcan0 .venv/bin/python -m simulator.simulator replay --trace simulator/traces/demo.jsonl
+```
+
+Stop gateway with SIGINT/SIGTERM; inspect its final summary. Stop your broker and
+remove only the vcan interface you created when finished. Physical CAN setup
+requires the correct controller/bitrate and hardware configuration; it is outside
+the virtual test environment's evidence.
+
+## Compose demo
+
+```sh
+make check
+make up
+make demo
+# Observe metrics:
+docker compose logs -f gateway
+# Observe MQTT without publishing a host port:
+docker compose exec broker mosquitto_sub -h localhost -t 'can/#' -q 2 -v
+make down
+```
+
+The default demo uses an isolated anonymous broker with no published host port.
+`make demo` is finite (60 seconds); it can be repeated. Use `docker compose
+--profile demo run --rm simulator load --count 10000 --rate 1000` for traffic,
+or `... simulator replay --trace simulator/traces/demo.jsonl` for the trace.
+Use `docker compose down` followed by `make up` after can-bus recreation so all
+services join the new namespace. Keep distinct MQTT_CLIENT_ID values for
+multiple gateway instances. `make compose-test` uses an independent project and
+cleans it up even on failure; it does not stop the default demo stack.
+
+## Runtime configuration
+
+All settings are environment variables; numeric values accept decimal or 0x hex.
+Invalid or out-of-range settings fail startup with exit code 2. Leading zeros
+follow C base-0 parsing (octal); use ordinary decimal or explicit 0x notation.
+
+| Variable | Default | Accepted values |
+| --- | --- | --- |
+| CAN_INTERFACE | vcan0 | Existing Linux interface, name ≤15 bytes |
+| MQTT_HOST | 127.0.0.1 | Broker hostname/IP |
+| MQTT_PORT | 1883 | 1–65535 |
+| MQTT_CLIENT_ID | can-mqtt-gateway | Nonempty, ≤128 bytes, unique per running gateway |
+| MQTT_KEEPALIVE | 10 | 5–3600 seconds |
+| BUFFER_CAPACITY | 1024 | 1–1048576 frames |
+| MAX_INFLIGHT | 32 | 1–32, including status publications |
+| DRAIN_TIMEOUT_MS | 5000 | 0–60000 milliseconds |
+| QOS_CRITICAL_MAX | 0xFF | CAN ID, ≤ QOS_IMPORTANT_MAX |
+| QOS_IMPORTANT_MAX | 0x3FF | CAN ID, ≤0x1FFFFFFF |
+| QOS_CRITICAL | 2 | 0, 1 or 2 |
+| QOS_IMPORTANT | 1 | 0, 1 or 2 |
+| QOS_NORMAL | 0 | 0, 1 or 2 |
+
+Compose exposes the queue/QoS/client settings through environment substitution.
+To override other settings, add an explicit Compose override for gateway.environment.
+No credentials or .env files are committed. The current gateway targets an isolated
+lab broker; remote TLS/auth deployment would require additional configuration.
+
+## Metrics and failures
+
+Gateway stdout is JSON Lines: `metrics` once per second and `summary` on graceful
+exit. received/completed/dropped/pending preserve the accounting invariant.
+`fifo_dropped` is drop-newest, `abandoned` is shutdown loss, `kernel_dropped` is
+observed CAN socket overflow. RTR, error and invalid frames are counted separately.
+`qos_completed` and `latency_mean_ms` arrays are ordered QoS 0/1/2. QoS 0 measures
+local send, not broker acknowledgment. `max_inflight` includes status messages;
+`inflight` and `pending` count data frames. `log_dropped` counts logger queue or
+output rejection. See the benchmark evidence for actual measurements.
+
+| Symptom | Check / recovery |
+| --- | --- |
+| preflight modprobe failure | Install modules matching the running kernel, reboot into that kernel, or use a compatible Linux VM |
+| SocketCAN open fails | Check configured interface exists and is UP; create vcan or configure actual CAN controller |
+| No online status | Check broker address/port, DNS and Docker broker health; inspect gateway and broker logs |
+| Repeated disconnects | Ensure each gateway has its own MQTT_CLIENT_ID |
+| Rising FIFO drops | Broker unavailable or output slower than input; QoS cannot recover upstream drops |
+| Nonzero kernel drops | Reduce injected load or inspect host RX scheduling/socket buffers; compare producer count to received |
+| Namespace missing after recreate | Recreate all namespace-sharing services together |
+| No final summary | SIGKILL cannot log; blocked logger output can discard reports; use normal SIGTERM and keep stdout drainable |
+| TSan startup mapping failure | Use the CI VM setting vm.mmap_rnd_bits=28 in a disposable test environment; don't suppress race findings |
+
+No dashboard is required or bundled in P0/P1. Operator output and actual protocol
+behavior are verified; optional Grafana/Prometheus/DBC/resource profiles remain P2.

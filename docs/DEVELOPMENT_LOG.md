@@ -157,3 +157,31 @@
   container smoke passed. Local test stack, network and namespace were removed.
   Expanded fault PR #7 also passed all six checks on its stacked base; rebasing
   onto reviewed main and repeating required checks before merging.
+## 2026-12-10 — Phase 7 release and operations (in progress)
+
+- Added operator/developer documentation, runtime settings, troubleshooting and
+  ADRs for concurrency/accounting, container isolation and delivery/shutdown.
+- Added credentialed publish workflow gated on successful main push CI at the
+  exact tested SHA, with GHCR revision image, SBOM/provenance, source archive,
+  checksums and immutable image-digest manifest. Publication is not yet verified.
+- Final acceptance and merges of container/fault phases remain pending.
+
+- Reviewed CLI output and added subprocess coverage for help, bad arguments,
+  invalid config before opening CAN, and missing interfaces. Expanded the final
+  T01–T09 traceability map with actual test names, environments and CI evidence.
+
+- PASS: actionlint 1.7.7 validates both workflows locally; download verified
+  against upstream checksum. Added the exact SHA256-pinned tool to C quality CI
+  to validate the new privileged publication workflow before merge.
+
+- Fault PR #7 merged after rebase and all six Ubuntu gates passed again.
+  PASS clean separate checkout: fresh Release build, 3 CTest cases and all 21
+  Python tests (including full fault/load/CLI/simulator coverage). Ignored logs
+  remain in .scratch/acceptance/.artifacts; tracked clean checkout is unchanged.
+- Phase 7 final source/workflow checks pending; image publication must be verified
+  after successful main CI. No dashboard exists in P0/P1; inspected actual CLI
+  output and deployed MQTT payloads instead.
+
+- Strengthened actual publication verification: pull/run the pushed runtime by
+  immutable digest with --help and archive its registry manifest alongside source
+  checksums. This verifies registry delivery rather than only a successful build.

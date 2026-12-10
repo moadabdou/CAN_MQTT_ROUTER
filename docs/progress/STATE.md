@@ -12,19 +12,20 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phases 0–5 merged. Compose PR #6 passed all six Ubuntu gates and local smoke.
-- Phase 6 PR #7 all checks passed on stacked base; rebased onto main and must
-  repeat checks on new head. Current branch test/resilience-performance.
-- Phase 7 docs/release-acceptance holds docs and publication workflow, stacked
-  on old phase 6 cbfdb6b. Rebase it after phase 6 merge.
+- Phases 0–6 merged via PRs #1–#7, with required Ubuntu checks passing per phase.
+- Phase 7 docs/release-acceptance rebased onto reviewed main. Operator/contributor
+  guides, ADRs, final test map, actionlint and main-CI-gated GHCR publication added.
+- Clean separate checkout passed fresh Release build, 3 CTest and 21 Python tests.
+- Need open final PR, verify all six Ubuntu gates, merge, then verify main CI and
+  Publish validated revision workflow/image/source/checksums/provenance artifacts.
 
 ## Next
 
-1. Merge phase 6 only after rerun passes.
-2. Rebase/open phase 7 PR; add final validation matrix/evidence and review commands.
-3. Clean-checkout native acceptance, six Ubuntu gates, merge docs/release PR.
-4. Verify main CI and publish workflow/image/artifacts succeed, clean own resources,
-   update final durable state through a green PR if needed. No P2 UI required.
+1. Complete phase 7 PR and publication verification. Keep main protected.
+2. Record actual publication digest/run and completed status in a final docs PR
+   (publication of documentation-only revisions is automatic too).
+3. Remove own temporary test resources; retain ignored reports and no tracked
+   scratch/build files. End only when all P0/P1 acceptance is achieved.
 
 ## Conventions
 
