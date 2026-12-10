@@ -2,16 +2,19 @@
 #include "can_receiver.h"
 #include "config.h"
 #include "logger.h"
+#include "metrics_http.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <mosquitto.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
+enum { LATENCY_BUCKETS = 12 };
 typedef struct {
     bool used, status;
     int mid, qos;
@@ -21,6 +24,8 @@ typedef struct {
     Config cfg;
     Buffer buffer;
     Logger logger;
+    MetricsHTTP metrics;
+    uint64_t started_ns, last_snapshot_ns, last_received, last_completed;
     struct mosquitto *mqtt;
     pthread_mutex_t publication_mutex;
     pthread_t rx_thread, network_thread;
@@ -31,9 +36,11 @@ typedef struct {
     unsigned active, data_active, max_active;
     uint64_t received, completed, dropped, fifo_dropped, abandoned;
     uint64_t ignored_rtr, ignored_error, invalid, kernel_dropped, connections;
-    uint64_t qos_count[3], qos_latency_ns[3];
+    uint64_t qos_count[3], qos_latency_ns[3], latency_buckets[3][LATENCY_BUCKETS];
     Flight flights[32]; /* publication_mutex serializes publish and MID lookup */
 } Gateway;
+static const double latency_bounds[LATENCY_BUCKETS] = {.001, .005, .01, .025, .05, .1,
+                                                       .25,  .5,   1,   5,    10,  30};
 static volatile sig_atomic_t interrupted;
 static void stop_signal(int signo) {
     (void)signo;
@@ -82,7 +89,11 @@ static void on_publish(struct mosquitto *m, void *obj, int mid) {
             ++g->completed;
             --g->data_active;
             ++g->qos_count[f->qos];
-            g->qos_latency_ns[f->qos] += monotonic_ns() - f->received_ns;
+            uint64_t latency = monotonic_ns() - f->received_ns;
+            g->qos_latency_ns[f->qos] += latency;
+            for (unsigned bucket = 0; bucket < LATENCY_BUCKETS; ++bucket)
+                if ((double)latency / 1e9 <= latency_bounds[bucket])
+                    ++g->latency_buckets[f->qos][bucket];
         }
         --g->active;
         f->used = false;
@@ -211,10 +222,94 @@ static void *receive_can(void *arg) {
     }
     return NULL;
 }
+static bool metric_append(char *out, size_t cap, size_t *used, const char *fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    int n = vsnprintf(out + *used, cap - *used, fmt, args);
+    va_end(args);
+    if (n < 0 || (size_t)n >= cap - *used)
+        return false;
+    *used += (size_t)n;
+    return true;
+}
+static size_t render_metrics(void *context, char *out, size_t capacity) {
+    Gateway *g = context;
+    /* Formatting is bounded; I/O happens only after releasing this mutex. */
+    size_t used = 0;
+    bool ok = true;
+    state_lock(g);
+#define METRIC(name, type, help, value)                                                            \
+    ok = ok && metric_append(out, capacity, &used,                                                 \
+                             "# HELP can_mqtt_" name " " help "\n# TYPE can_mqtt_" name " " type   \
+                             "\ncan_mqtt_" name " %.17g\n",                                        \
+                             (double)(value))
+    uint64_t pending = pending_locked(g);
+    double uptime = (double)(monotonic_ns() - g->started_ns) / 1e9;
+    METRIC("received_total", "counter", "Valid CAN frames received", g->received);
+    METRIC("completed_total", "counter", "Completed data publications", g->completed);
+    METRIC("dropped_total", "counter", "Dropped and abandoned data frames", g->dropped);
+    METRIC("fifo_dropped_total", "counter", "Frames lost to queue overflow", g->fifo_dropped);
+    METRIC("abandoned_total", "counter", "Frames abandoned at shutdown", g->abandoned);
+    METRIC("pending", "gauge", "Queued local and inflight data frames", pending);
+    METRIC("queue_depth", "gauge", "Current FIFO occupancy", g->buffer.count);
+    METRIC("queue_capacity", "gauge", "Configured FIFO capacity", g->buffer.capacity);
+    METRIC("queue_high_water", "gauge", "Maximum FIFO occupancy", g->buffer.high_water);
+    METRIC("inflight", "gauge", "All inflight publications including status", g->active);
+    METRIC("inflight_limit", "gauge", "Configured publication bound", g->cfg.max_inflight);
+    METRIC("local_pending", "gauge", "Locally held data frame", g->local_pending);
+    METRIC("online", "gauge", "MQTT connection online", g->online);
+    METRIC("connections_total", "counter", "Successful MQTT connections", g->connections);
+    METRIC("reconnections_total", "counter", "Successful MQTT reconnections",
+           g->connections ? g->connections - 1 : 0);
+    METRIC("ignored_rtr_total", "counter", "Ignored RTR frames", g->ignored_rtr);
+    METRIC("ignored_error_total", "counter", "Ignored CAN error frames", g->ignored_error);
+    METRIC("invalid_total", "counter", "Invalid CAN frames", g->invalid);
+    METRIC("kernel_dropped_total", "counter", "Observed kernel RX queue drops", g->kernel_dropped);
+    METRIC("log_dropped_total", "counter", "Rejected log records", atomic_load(&g->logger.dropped));
+    METRIC("accounting_ok", "gauge", "Accounting invariant holds",
+           g->received == g->completed + g->dropped + pending);
+    METRIC("loss_ratio", "gauge", "Gateway loss fraction since startup",
+           g->received ? (double)g->dropped / (double)g->received : 0);
+    METRIC("received_rate_per_second", "gauge", "Mean valid RX rate since startup",
+           uptime > 0 ? (double)g->received / uptime : 0);
+    METRIC("uptime_seconds", "gauge", "Process monotonic uptime", uptime);
+#undef METRIC
+    ok = ok &&
+         metric_append(
+             out, capacity, &used,
+             "# HELP can_mqtt_publication_latency_seconds RX to completion; QoS0 is local send\n"
+             "# TYPE can_mqtt_publication_latency_seconds histogram\n");
+    for (unsigned qos = 0; qos < 3; ++qos) {
+        for (unsigned bucket = 0; bucket < LATENCY_BUCKETS; ++bucket)
+            ok = ok &&
+                 metric_append(
+                     out, capacity, &used,
+                     "can_mqtt_publication_latency_seconds_bucket{qos=\"%u\",le=\"%g\"} %" PRIu64
+                     "\n",
+                     qos, latency_bounds[bucket], g->latency_buckets[qos][bucket]);
+        ok = ok &&
+             metric_append(
+                 out, capacity, &used,
+                 "can_mqtt_publication_latency_seconds_bucket{qos=\"%u\",le=\"+Inf\"} %" PRIu64 "\n"
+                 "can_mqtt_publication_latency_seconds_sum{qos=\"%u\"} %.9f\n"
+                 "can_mqtt_publication_latency_seconds_count{qos=\"%u\"} %" PRIu64 "\n",
+                 qos, g->qos_count[qos], qos, (double)g->qos_latency_ns[qos] / 1e9, qos,
+                 g->qos_count[qos]);
+    }
+    state_unlock(g);
+    return ok ? used : 0;
+}
 static void snapshot(Gateway *g, bool final) {
     char line[2048];
     state_lock(g);
     uint64_t pending = pending_locked(g);
+    uint64_t now = monotonic_ns();
+    double interval = (double)(now - g->last_snapshot_ns) / 1e9;
+    double rx_rate = interval > 0 ? (double)(g->received - g->last_received) / interval : 0;
+    double tx_rate = interval > 0 ? (double)(g->completed - g->last_completed) / interval : 0;
+    g->last_snapshot_ns = now;
+    g->last_received = g->received;
+    g->last_completed = g->completed;
     snprintf(
         line, sizeof line,
         "{\"type\":\"%s\",\"received\":%" PRIu64 ",\"completed\":%" PRIu64 ",\"dropped\":%" PRIu64
@@ -223,14 +318,17 @@ static void snapshot(Gateway *g, bool final) {
         ",\"local_pending\":%u,\"inflight\":%u,\"max_inflight\":%u"
         ",\"ignored_rtr\":%" PRIu64 ",\"ignored_error\":%" PRIu64 ",\"invalid\":%" PRIu64
         ",\"kernel_dropped\":%" PRIu64 ",\"connections\":%" PRIu64 ",\"online\":%s,\"invariant\":%s"
+        ",\"loss_percent\":%.6f,\"received_rate_per_second\":%.6f,\"completed_rate_per_second\":%."
+        "6f"
         ",\"qos_completed\":[%" PRIu64 ",%" PRIu64 ",%" PRIu64 "]"
         ",\"latency_mean_ms\":[%.6f,%.6f,%.6f],\"log_dropped\":%" PRIuFAST64 "}",
         final ? "summary" : "metrics", g->received, g->completed, g->dropped, pending,
         g->fifo_dropped, g->abandoned, g->buffer.count, g->buffer.high_water,
         (unsigned)g->local_pending, g->data_active, g->max_active, g->ignored_rtr, g->ignored_error,
         g->invalid, g->kernel_dropped, g->connections, g->online ? "true" : "false",
-        g->received == g->completed + g->dropped + pending ? "true" : "false", g->qos_count[0],
-        g->qos_count[1], g->qos_count[2],
+        g->received == g->completed + g->dropped + pending ? "true" : "false",
+        g->received ? 100.0 * (double)g->dropped / (double)g->received : 0, rx_rate, tx_rate,
+        g->qos_count[0], g->qos_count[1], g->qos_count[2],
         g->qos_count[0] ? (double)g->qos_latency_ns[0] / (double)g->qos_count[0] / 1e6 : 0,
         g->qos_count[1] ? (double)g->qos_latency_ns[1] / (double)g->qos_count[1] / 1e6 : 0,
         g->qos_count[2] ? (double)g->qos_latency_ns[2] / (double)g->qos_count[2] / 1e6 : 0,
@@ -262,6 +360,8 @@ int main(int argc, char **argv) {
     }
     Gateway g = {0};
     char error[160];
+    g.started_ns = monotonic_ns();
+    g.last_snapshot_ns = g.started_ns;
     atomic_init(&g.stop_rx, false);
     atomic_init(&g.rx_failed, false);
     atomic_init(&g.stop_network, false);
@@ -288,6 +388,10 @@ int main(int argc, char **argv) {
         buffer_destroy(&g.buffer);
         close(g.can_fd);
         return 1;
+    }
+    if (!metrics_start(&g.metrics, g.cfg.metrics_bind, g.cfg.metrics_port, render_metrics, &g)) {
+        fprintf(stderr, "Metrics HTTP bind/start failed\n");
+        goto fail_logger;
     }
     struct sigaction action = {0};
     action.sa_handler = stop_signal;
@@ -380,6 +484,7 @@ int main(int argc, char **argv) {
     snapshot(&g, true);
     mosquitto_destroy(g.mqtt);
     mosquitto_lib_cleanup();
+    metrics_stop(&g.metrics);
     logger_close(&g.logger);
     pthread_mutex_destroy(&g.publication_mutex);
     buffer_destroy(&g.buffer);
@@ -391,6 +496,7 @@ fail_library:
     mosquitto_lib_cleanup();
 fail_logger:
     logger_put(&g.logger, "{\"type\":\"error\",\"message\":\"MQTT initialization failed\"}");
+    metrics_stop(&g.metrics);
     logger_close(&g.logger);
     pthread_mutex_destroy(&g.publication_mutex);
     buffer_destroy(&g.buffer);

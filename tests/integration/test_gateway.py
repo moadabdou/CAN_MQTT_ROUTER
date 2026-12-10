@@ -72,6 +72,7 @@ def test_initial_broker_absent_and_fifo_overflow(system):
     assert [json.loads(m[1])["data"] for m in s.data()] == [f"{i:02X}" for i in range(8)]
     result, _ = s.stop_gateway()
     assert result["completed"] == 8 and result["dropped"] == 32
+    assert result["loss_percent"] == 80
 
 
 @pytest.mark.resilience

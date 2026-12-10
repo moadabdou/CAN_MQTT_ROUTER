@@ -226,3 +226,37 @@
   Ubuntu gates and actual publication with the refreshed actions before closing.
 - Additional registry inspection parsed SLSA provenance and SPDX SBOM (96 packages)
   and pulled/ran the accepted image locally, independently of the publish runner.
+
+## 2026-12-10 — Full v2/P2 completion authorized
+
+- User requests remaining optional features and earlier validation gaps, explicitly
+  correcting visual verification to Grafana dashboards. User confirms no physical
+  CAN hardware/Windows VM exists: validate CachyOS and native Ubuntu KVM VM.
+- Added durable REMAINING.md with monitoring, DBC/priority/tools, container/resource
+  and VM phases. Earlier P0/P1 acceptance remains historical evidence.
+- Added bounded HTTP /metrics thread, coherent counters/gauges, per-QoS latency
+  histograms through 30 seconds, loss ratio and throughput. Native JSON now also
+  reports loss percent and interval RX/TX rates. HTTP never writes under FIFO lock;
+  slow clients have deadlines and do not block CAN RX or termination.
+- PASS before final additive metric refinements: 23 Python + 3 CTest in native
+  Release, ASan/UBSan and TSan; includes exact metrics/histograms, bad HTTP paths,
+  slow-client delivery and shutdown. clang-tidy passes for new C code.
+- Provisioning Prometheus/Grafana and real browser verification are in progress;
+  do not merge monitoring until actual dashboard checks/screenshots and CI pass.
+
+- Provisioned digest-pinned Prometheus 3.16.0 and Grafana 13.4.0, two versioned
+  dashboards, read-only data-source provisioning and loopback-only UI ports.
+- Added browser automation checking actual rendered canvases, populated panels,
+  healthy/offline/recovered status, scrape/query health, queue saturation and
+  accounting through a real broker outage. Screenshots/logs are retained as CI
+  artifacts; an additional Grafana visual gate is being added to protected main.
+- Browser installed and launched successfully on CachyOS. Initial full monitoring
+  image/visual test build is in progress; no screenshot result is claimed yet.
+
+- Local visual run passed healthy/outage/recovery checks with four real screenshots,
+  no browser errors, target UP, confirmed reconnection and accounting intact.
+  Manually inspected Overview/Resilience/recovery pixels. Visual review caught a
+  high-loss stat incorrectly staying green because palette mode overrode thresholds;
+  fixed the stat to threshold color mode and added a provisioning assertion.
+- First seven-gate Ubuntu run passed, including actual Grafana Chromium checks.
+  Re-running after the observed visual fix before merging the monitoring phase.
