@@ -2,10 +2,12 @@
 
 ## Scope and acceptance
 
-Implement all P0 and P1 requirements in the supplied v2 PDF. P2 features
-(Prometheus/Grafana, DBC, resource profiles, priority overflow) are optional and
-must not delay the core acceptance gates. Performance numbers are targets to
-measure, not established results. Classical CAN only; FIFO order; drop newest;
+Implement all P0 and P1 requirements in the supplied v2 PDF, followed by the
+explicitly requested P2 extensions: Prometheus/Grafana, DBC, resource profiles and
+priority overflow. P0/P1 acceptance is recorded separately from the later P2 work.
+Performance targets have dated measurements in docs/validation; those observations
+do not guarantee other hosts. Classical CAN only; FIFO order among survivors;
+drop newest by default;
 no application persistence or delivery guarantee after a process crash.
 
 ## Delivery sequence
@@ -23,6 +25,10 @@ relevant local checks and GitHub Ubuntu checks pass and evidence is recorded.
 | 5 | feat/compose-integration | Multi-stage images, shared CAN namespace, health checks, Make commands | Clean Ubuntu VM Compose tests, no permanent privileged containers |
 | 6 | test/resilience-performance | Full integration/fault/load suite, reports and benchmark tooling | T01–T09, 10k frames at 1k/s, latency/loss evidence, shutdown under load |
 | 7 | docs/release-acceptance | Operator guide, ADRs, demonstration, final requirement/evidence review | Clean checkout reproduction, required CI green, no unresolved P0/P1 gaps |
+| 8 | feat/prometheus-grafana | HTTP metrics, provisioned dashboards | Metrics integration, actual Chromium screenshots/outage/recovery, seven gates |
+| 9 | feat/dbc-priority-tools | DBC simulator/consumer, optional priority admission, pinned CAN tools | Unit/integration, real cangen/canplayer, sanitizers |
+| 10 | test/compose-resources | Deployed faults, nine resource profiles, frozen builds, native Ubuntu KVM | Full production-container suite, resource evidence, guest sanitizer suite, eight gates |
+| 11 | docs/v2-complete | Reconcile final scope, evidence and operations | Eight green main gates, verified published revision, isolated cleanup |
 
 ## Architecture rules
 

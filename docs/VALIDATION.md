@@ -1,6 +1,7 @@
 # Validation and traceability
 
-All checks below are planned unless accompanied by a dated evidence entry.
+All P0/P1 checks and the requested P2 extensions have executable coverage. Dated
+evidence below identifies the validated revisions and environments.
 
 | Spec | Coverage | Evidence expected |
 | --- | --- | --- |
@@ -35,10 +36,11 @@ Do not treat GitHub VM measurements as hard real-time guarantees.
 | T07 | offline, under-load and unacknowledged-publication shutdown | CachyOS and Ubuntu VM |
 | T08 | real preflight, C CAN I/O and deployed Compose smoke | CachyOS host and clean GitHub Ubuntu VM |
 | T09 | separate ASan+UBSan/TSan; FIFO and logger stress; integration suite | CachyOS and Ubuntu VM |
-| T10 | P2 resource profiles | Optional, not implemented |
+| T10 | scripts/benchmark-resources.py: nine CPU/RAM profiles, 10k frames per profile; Docker-applied limits, memory/throttling, loss and per-QoS latency | CachyOS production containers and Ubuntu CI |
 
-The pipeline runs 3 CTest cases plus explicit real CAN I/O, and Python unit/
-integration tests. See [local measurements](validation/2026-12-10-native.md)
+The pipeline runs 4 CTest cases plus explicit real CAN I/O, and 29 Python unit/
+integration tests in each native build. The common Python suite also runs against
+production containers; nine additional resource profiles follow it. See [local measurements](validation/2026-12-10-native.md)
 and workflow artifacts for per-run results. CLI tests also verify invalid settings,
 missing interfaces and help/argument behavior before any deployment.
 
@@ -52,3 +54,19 @@ Evidence links:
 Later main runs include the cumulative suite. CI passes demonstrate observed
 behavior under those environments, not a proof against all races or every network
 failure. Full source and deployment configuration are reviewed via PRs.
+
+## Requested P2 coverage
+
+| Extension | Executable coverage | Evidence |
+| --- | --- | --- |
+| Prometheus/Grafana | test_metrics.py; scripts/verify-monitoring.py with actual Chromium canvases and healthy/offline/recovery assertions and full-window scraped inflight bound | PR #12; grafana-visual-evidence artifacts contain four screenshots and report |
+| DBC | test_dbc_unit.py, test_dbc.py: signed temperature, speed, voltage, alarm encode/decode and actual CAN → gateway → consumer | PR #13; native and deployed suites |
+| Priority overflow | test_priority CTest and test_priority.py: classes independent of QoS, oldest lowest-class eviction, wraparound/survivor FIFO and coherent accounting | PR #13; native/sanitizer/deployed suites |
+| cangen/canplayer | test_can_tools.py: actual pinned tools, incrementing payloads and versioned standard trace | PR #13; native and deployed suites |
+| Frozen dependencies | signed dated Ubuntu metadata, exact SHA256 package fallback, hash-locked Python, two clean executable builds compared byte-for-byte | PR #14; reproducibility.txt artifact |
+| Resource limits | all CPU 1/.5/.25 × RAM 128/64/32 MiB combinations | PR #14; resource-profiles.json/.md artifact |
+
+See [v2 measurements and evidence](validation/2026-12-10-v2.md) for current CI,
+resource, dashboard and native Ubuntu VM results. GitHub-hosted Ubuntu and the
+local KVM guest are separate environments. No physical CAN or Windows-hosted VM
+was available. T08 evidence covers the user-selected Linux environments only.
