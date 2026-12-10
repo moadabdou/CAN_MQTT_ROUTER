@@ -173,3 +173,11 @@
 - PASS: actionlint 1.7.7 validates both workflows locally; download verified
   against upstream checksum. Added the exact SHA256-pinned tool to C quality CI
   to validate the new privileged publication workflow before merge.
+
+- Fault PR #7 merged after rebase and all six Ubuntu gates passed again.
+  PASS clean separate checkout: fresh Release build, 3 CTest cases and all 21
+  Python tests (including full fault/load/CLI/simulator coverage). Ignored logs
+  remain in .scratch/acceptance/.artifacts; tracked clean checkout is unchanged.
+- Phase 7 final source/workflow checks pending; image publication must be verified
+  after successful main CI. No dashboard exists in P0/P1; inspected actual CLI
+  output and deployed MQTT payloads instead.

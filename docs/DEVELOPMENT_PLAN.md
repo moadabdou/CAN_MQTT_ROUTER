@@ -15,8 +15,8 @@ relevant local checks and GitHub Ubuntu checks pass and evidence is recorded.
 
 | Phase | Branch | Deliverables | Merge gate |
 | --- | --- | --- | --- |
-| 0 | chore/project-foundation | Plan, requirement map, environment record, CMake scaffold, CI, contributor policy | Documentation review, scaffold build, Ubuntu workflow |
-| 1 | feat/core-buffer-config | CAN message contract, bounded FIFO, configuration, JSON/QoS rules | Boundary tests, wraparound, concurrency, invalid config, ASan/UBSan and TSan |
+| 0 | chore/project-foundation | Plan, requirement map, environment record, CI, contributor policy | Documentation review, real CAN Ubuntu workflow |
+| 1 | feat/core-buffer-config | CMake, CAN message contract, bounded FIFO, configuration, JSON/QoS rules | Boundary tests, wraparound, concurrency, invalid config, ASan/UBSan and TSan |
 | 2 | feat/socketcan-receiver | Interruptible RX, standard/extended IDs, counters, real vcan preflight | Real CAN I/O, RTR/error filtering, malformed input, shutdown |
 | 3 | feat/mqtt-delivery | libmosquitto, bounded in-flight tracking, initial retry/reconnect, retained status, shutdown drain | All QoS, callback races, broker unavailable/start/stop, Will, bounded shutdown |
 | 4 | feat/observability-simulator | Coherent counters, bounded asynchronous logger, configurable simulator and replay | Accounting invariant, logger saturation, deterministic simulation |
