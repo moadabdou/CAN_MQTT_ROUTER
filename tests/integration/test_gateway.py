@@ -159,3 +159,42 @@ def test_ten_thousand_frames_at_one_khz(system):
     assert all(n > 0 for n in result["qos_completed"])
     assert all(n < 50 for n in result["latency_mean_ms"])
     (s.directory / "benchmark.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+@pytest.mark.resilience
+def test_inflight_backpressure_and_recovery(system):
+    s = system
+    boot(s, BUFFER_CAPACITY=8)
+    wait_for(lambda: any(m["online"] for m in s.metrics()))
+    s.broker.send_signal(signal.SIGSTOP)
+    time.sleep(.02)
+    for i in range(200):
+        s.send(0x123, i.to_bytes(2, "big"))
+        time.sleep(.002)
+    wait_for(lambda: any(m["received"] == 200 for m in s.metrics()))
+    paused = s.metrics()[-1]
+    assert paused["inflight"] == 32 and paused["queue"] == 8
+    assert paused["local_pending"] <= 1 and paused["invariant"]
+    assert paused["completed"] == 0 and paused["fifo_dropped"] == 160
+    s.broker.send_signal(signal.SIGCONT)
+    wait_for(lambda: len(s.data()) == 40)
+    assert [json.loads(m[1])["data"] for m in s.data()] == [f"{i:04X}" for i in range(40)]
+    result, _ = s.stop_gateway()
+    assert result["completed"] == 40 and result["dropped"] == 160
+    assert result["max_inflight"] == 32 and result["kernel_dropped"] == 0
+
+
+@pytest.mark.resilience
+def test_shutdown_with_unacknowledged_publications(system):
+    s = system
+    boot(s, DRAIN_TIMEOUT_MS=300)
+    wait_for(lambda: any(m["online"] for m in s.metrics()))
+    s.broker.send_signal(signal.SIGSTOP)
+    time.sleep(.02)
+    for i in range(20):
+        s.send(0x010, bytes([i]))
+        time.sleep(.002)
+    wait_for(lambda: any(m["inflight"] == 20 for m in s.metrics()))
+    result, elapsed = s.stop_gateway(timeout=3)
+    assert elapsed < 2 and result["abandoned"] == 20 and result["completed"] == 0
+    s.broker.send_signal(signal.SIGCONT)

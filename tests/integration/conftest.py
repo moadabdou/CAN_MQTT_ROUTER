@@ -65,6 +65,7 @@ class System:
         wait_for(ready, description="broker TCP listener")
 
     def stop_broker(self):
+        self.broker.send_signal(signal.SIGCONT)
         self.broker.terminate()
         self.broker.wait(timeout=5)
         self.broker = None
