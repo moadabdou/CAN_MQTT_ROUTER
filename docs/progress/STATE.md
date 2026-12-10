@@ -13,10 +13,11 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 ## Current
 
 - Core PR #2 merged (427bff3); receiver PR #3 merged after all Ubuntu checks.
-- Phase 3 feat/mqtt-delivery is stacked on receiver branch (base 5423b36).
+- Receiver merge SHA: 890e606e0a2a47be5287fa7461f38b5109a64b73.
+- Phase 3 feat/mqtt-delivery rebased onto reviewed main.
 - Executable, async logger and eight real CAN/MQTT tests implemented. Local
-  Release integration and mixed-QoS load pass; sanitizer runs currently pending.
-- Must commit phase 3, rebase onto origin/main after #3 squash, then open PR.
+  Release, ASan/UBSan and TSan integration/load all pass (8 tests each).
+- Must open phase 3 PR and verify expanded Ubuntu gates before merging.
 - CI now installs libmosquitto and runs the full integration suite in all variants.
 
 ## Next

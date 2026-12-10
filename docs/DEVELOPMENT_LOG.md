@@ -95,3 +95,8 @@
   for JUnit, broker/gateway logs and benchmark JSON on every CI outcome.
 - Repository now reports public visibility (changed outside this implementation);
   retained the existing setting and did not change it back.
+
+- PASS: all eight integration/load tests under both ASan/UBSan and TSan;
+  latency means remained below 23 ms per QoS in these local runs, with all
+  10,000 frames completed and no gateway/kernel drops. Receiver merge SHA is
+  890e606e0a2a47be5287fa7461f38b5109a64b73. Rebased phase 3 onto this base.
