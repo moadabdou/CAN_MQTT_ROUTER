@@ -34,6 +34,9 @@ class System:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.metrics_port = sock.getsockname()[1]
         self.config = directory / "mosquitto.conf"
         self.config.write_text(f"listener {self.port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
         self.client_id = "gateway-" + uuid.uuid4().hex
@@ -95,7 +98,8 @@ class System:
     def start_gateway(self, **settings):
         env = os.environ.copy()
         env.update(MQTT_HOST="127.0.0.1", MQTT_PORT=str(self.port),
-                   MQTT_CLIENT_ID=self.client_id, MQTT_KEEPALIVE="5")
+                   MQTT_CLIENT_ID=self.client_id, MQTT_KEEPALIVE="5",
+                   METRICS_PORT=str(self.metrics_port), METRICS_BIND="127.0.0.1")
         env.update({k: str(v) for k, v in settings.items()})
         self.gateway = subprocess.Popen([str(self.binary)], env=env,
                                         stdout=self.output("gateway.jsonl"),

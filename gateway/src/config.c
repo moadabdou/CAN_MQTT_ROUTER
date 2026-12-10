@@ -25,6 +25,7 @@ static bool number(const char *key, unsigned fallback, unsigned min, unsigned ma
     return true;
 }
 bool config_load(Config *c, char *error, size_t size) {
+    c->metrics_bind = env("METRICS_BIND", "127.0.0.1");
     c->can_interface = env("CAN_INTERFACE", "vcan0");
     c->mqtt_host = env("MQTT_HOST", "127.0.0.1");
     c->client_id = env("MQTT_CLIENT_ID", "can-mqtt-gateway");
@@ -36,6 +37,7 @@ bool config_load(Config *c, char *error, size_t size) {
 #define NUM(key, field, def, min, max)                                                             \
     if (!number(key, def, min, max, &c->field, error, size))                                       \
     return false
+    NUM("METRICS_PORT", metrics_port, 0, 0, 65535);
     NUM("MQTT_PORT", mqtt_port, 1883, 1, 65535);
     NUM("BUFFER_CAPACITY", capacity, 1024, 1, 1048576);
     NUM("MAX_INFLIGHT", max_inflight, 32, 1, 32);

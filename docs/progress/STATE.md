@@ -1,3 +1,9 @@
+# Active extension: full v2/P2 completion
+
+Read REMAINING.md first. Earlier P0/P1 acceptance below is historical; P2 scope is
+now explicitly requested. Current branch feat/prometheus-grafana. User excludes
+physical hardware and Windows; native Ubuntu VM is required.
+
 # Resume state — P0/P1 complete
 
 The complete gateway is implemented and accepted. Read this file, README.md,

@@ -226,3 +226,20 @@
   Ubuntu gates and actual publication with the refreshed actions before closing.
 - Additional registry inspection parsed SLSA provenance and SPDX SBOM (96 packages)
   and pulled/ran the accepted image locally, independently of the publish runner.
+
+## 2026-12-10 — Full v2/P2 completion authorized
+
+- User requests remaining optional features and earlier validation gaps, explicitly
+  correcting visual verification to Grafana dashboards. User confirms no physical
+  CAN hardware/Windows VM exists: validate CachyOS and native Ubuntu KVM VM.
+- Added durable REMAINING.md with monitoring, DBC/priority/tools, container/resource
+  and VM phases. Earlier P0/P1 acceptance remains historical evidence.
+- Added bounded HTTP /metrics thread, coherent counters/gauges, per-QoS latency
+  histograms through 30 seconds, loss ratio and throughput. Native JSON now also
+  reports loss percent and interval RX/TX rates. HTTP never writes under FIFO lock;
+  slow clients have deadlines and do not block CAN RX or termination.
+- PASS before final additive metric refinements: 23 Python + 3 CTest in native
+  Release, ASan/UBSan and TSan; includes exact metrics/histograms, bad HTTP paths,
+  slow-client delivery and shutdown. clang-tidy passes for new C code.
+- Provisioning Prometheus/Grafana and real browser verification are in progress;
+  do not merge monitoring until actual dashboard checks/screenshots and CI pass.
