@@ -157,3 +157,11 @@
   container smoke passed. Local test stack, network and namespace were removed.
   Expanded fault PR #7 also passed all six checks on its stacked base; rebasing
   onto reviewed main and repeating required checks before merging.
+## 2026-12-10 — Phase 7 release and operations (in progress)
+
+- Added operator/developer documentation, runtime settings, troubleshooting and
+  ADRs for concurrency/accounting, container isolation and delivery/shutdown.
+- Added credentialed publish workflow gated on successful main push CI at the
+  exact tested SHA, with GHCR revision image, SBOM/provenance, source archive,
+  checksums and immutable image-digest manifest. Publication is not yet verified.
+- Final acceptance and merges of container/fault phases remain pending.
