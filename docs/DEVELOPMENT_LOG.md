@@ -55,3 +55,8 @@
   whitespace and added regression coverage. Pinned formatter 18.1.8 locally to
   match Ubuntu; all formatting now uses the same major version. Main now requires
   all C tests and C quality checks as well as the real CAN preflight.
+
+- Ubuntu release/address/thread/preflight all pass. clang-tidy 18 enables an
+  Annex K migration checker under clang-analyzer-*; glibc does not implement
+  snprintf_s/memset_s. Excluded only that portability checker, retaining all other
+  analyzer checks and errors. All writes remain bounded and truncation-tested.
