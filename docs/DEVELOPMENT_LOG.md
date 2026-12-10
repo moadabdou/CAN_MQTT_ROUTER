@@ -106,3 +106,12 @@
   calling mosquitto_loop and reconnect_async. Backoff is 1–30 seconds and waits
   are interruptible in 20ms slices, preserving bounded offline shutdown. Kept
   threaded_set so publication callbacks cannot run synchronously under MID lock.
+## 2026-12-10 — Phase 4 simulator and logger pressure
+
+- Added normal 50/10/1 Hz traffic, mixed-QoS sequence load, emergency frames and
+  validated timestamped JSONL replay; versioned a five-frame demonstration trace.
+- PASS locally: seven simulator unit checks and C logger pressure test (100k log
+  records with output pipe full, exact rejection count and bounded shutdown).
+- Phase 3 Ubuntu uncovered initial-connect retry behavior differing between
+  libmosquitto 2.0 and 2.1. All other seven integration scenarios pass on Ubuntu.
+  Fix explicit retry in phase 3 before merging; preserve the failed evidence.
