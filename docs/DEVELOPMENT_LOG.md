@@ -352,3 +352,20 @@
 - PASS: Markdown relative links, whitespace, shell syntax and source syntax;
   full browser replay with historical-bound assertion. Final PR/main eight-gate
   validation and exact-revision publication are required before chat handoff.
+
+## 2026-12-10 — Managed simulator Make commands
+
+- Added simulator-run, simulator-stop and simulator-kill. Background traffic uses
+  a regular Compose service so it appears in service listings and repeated starts
+  do not create duplicate one-off containers. Default workload: 600,000 mixed-QoS
+  frames at 1,000/s; SIMULATOR_COUNT/RATE can override it from Make.
+- A dedicated Compose override keeps the foreground normal demo unchanged and
+  includes monitoring definitions to avoid orphan warnings. Enable Docker init
+  for signal forwarding: normal stop initially waited for PID 1's kill timeout;
+  with init enabled SIGTERM stops Python promptly. Kill remains immediate SIGKILL.
+- PASS locally against the running stack: actual traffic/accounting, immediate
+  kill (137), restart with custom 60k/500 settings, identical container ID on
+  repeated start, and prompt normal stop (143) with init. Gateway/broker/monitoring
+  remain running. Compose resolution, Make dry runs and whitespace checks pass.
+- Updated README and operations. Requirements: EF-10/11 (operator controls).
+  Required Ubuntu PR checks remain pending before merge.
