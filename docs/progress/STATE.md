@@ -1,3 +1,16 @@
+# Active final validation phase
+
+Monitoring #12 and DBC/priority/tools #13 merged (main fe9e6d2). Actual Grafana
+screenshots inspected and CI artifact verified. Current worktree .scratch/containers
+on test/compose-resources adds full Docker backend, nine resource profiles, frozen
+APT dependencies, reproducibility check and actual Ubuntu VM validation helper.
+Local 29 container tests + all nine profiles pass before the latest freeze/TCP fix.
+Ubuntu VM is alive: .scratch/ubuntu-vm/qemu.pid/ssh-port/key/known_hosts in main tree.
+Release 29 Python +4 C pass; ASan timing failed at 56ms QoS2 (no losses). Source now
+sets TCP_NODELAY; retain strict timing assertion and rerun all VM variants.
+Finish frozen helper validation, commit/rebase/push phase, eight required Ubuntu
+checks, then reconcile final docs/evidence, verify publication and clean VM/tests.
+
 # Current extension progress
 
 Monitoring PR #12 merged (53245f0), actual Grafana pixels inspected, seven CI

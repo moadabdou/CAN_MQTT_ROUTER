@@ -415,6 +415,7 @@ int main(int argc, char **argv) {
     mosquitto_publish_callback_set(g.mqtt, on_publish);
     if (mosquitto_will_set(g.mqtt, "can/gateway/status", 7, "offline", 1, true) ||
         mosquitto_threaded_set(g.mqtt, true) ||
+        mosquitto_int_option(g.mqtt, MOSQ_OPT_TCP_NODELAY, 1) ||
         mosquitto_int_option(g.mqtt, MOSQ_OPT_SEND_MAXIMUM, g.cfg.max_inflight))
         goto fail_mqtt;
     int rc = mosquitto_connect_async(g.mqtt, g.cfg.mqtt_host, (int)g.cfg.mqtt_port,

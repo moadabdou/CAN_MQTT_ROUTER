@@ -165,7 +165,11 @@ def system(request):
     # Keep diagnostic logs in the ignored artifact directory, even on failure.
     directory = ROOT / ".artifacts" / (request.node.name + "-" + uuid.uuid4().hex[:8])
     directory.mkdir(parents=True)
-    instance = System(directory)
+    if os.environ.get("TEST_BACKEND") == "compose":
+        from container_backend import DockerSystem
+        instance = DockerSystem(directory)
+    else:
+        instance = System(directory)
     try:
         yield instance
     finally:

@@ -11,7 +11,7 @@ up:
 	docker compose up -d --build --wait
 compose-test:
 	scripts/test-compose.sh
-test: native-test compose-test
+test: native-test compose-test container-test monitor-test
 benchmark: build
 	sudo scripts/with-vcan.sh .venv/bin/pytest -q tests -m performance
 resilience: build
@@ -27,3 +27,9 @@ monitor-down:
 	docker compose -f compose.yaml -f compose.monitoring.yaml --profile monitoring down -v --remove-orphans
 monitor-test:
 	scripts/test-monitoring.sh
+
+.PHONY: container-test resource-profiles
+container-test:
+	RESOURCE_PROFILES=0 scripts/test-container-suite.sh
+resource-profiles:
+	scripts/test-container-suite.sh

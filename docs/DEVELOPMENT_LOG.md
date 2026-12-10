@@ -280,3 +280,27 @@
 - PASS locally: 29 Python tests and 4 CTest cases. Generated hash-locked common
   and browser dependencies; verified installation with --require-hashes. Ubuntu
   and separate sanitizer gates must pass before merging this phase.
+
+## 2026-12-10 — Production-container, resource and native VM validation
+
+- DBC/priority/tools PR #13 merged at fe9e6d2a40cf290972c46f3846a79676efa59edc
+  after all seven Ubuntu gates, including Grafana visuals, passed.
+- Added a label-scoped Docker API backend so the common 29-test acceptance suite
+  runs against actual non-root production gateway and Mosquitto containers in the
+  CAN namespace. The transient test runner alone mounts Docker control; production
+  services do not. Namespace/project ownership is checked before control/cleanup.
+- PASS locally: full 29-test deployed suite and all nine 1/.5/.25 CPU x 128/64/32MiB
+  profiles. Each profile completed 10,000 frames at 1kHz with zero gateway drops.
+  Docker-applied quotas, memory usage, throttling, accounting and latencies recorded.
+- Added signed dated Ubuntu snapshot metadata, integrity-pinned CA bootstrap,
+  hash-verified Python locks and SOURCE_DATE_EPOCH. Snapshot payload 5xx errors
+  prompted an exact-SHA256 mirror download helper: metadata/version/hash remain
+  frozen; alternate package bytes must match the signed snapshot hash.
+- Booted real Ubuntu 24.04.5 KVM guest from verified official cloud image SHA256
+  04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94.
+  Installed matching 6.8.0-147-generic extra modules because vcan was initially
+  absent. Native preflight and Release 29 Python/4 C tests pass.
+- ASan guest run preserved zero loss but exposed 56.34ms QoS2 mean with queue
+  growth (50ms target failed). Enable supported MOSQ_OPT_TCP_NODELAY to remove
+  small-message TCP batching latency; keep the existing performance assertion.
+  New-source sanitizer/native VM, frozen build and full CI checks remain pending.
