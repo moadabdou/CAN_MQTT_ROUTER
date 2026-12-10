@@ -185,3 +185,14 @@
 - Strengthened actual publication verification: pull/run the pushed runtime by
   immutable digest with --help and archive its registry manifest alongside source
   checksums. This verifies registry delivery rather than only a successful build.
+
+## 2026-12-10 — Final artifact audit
+
+- Final acceptance PR #8 merged at a70f7d69117966f36d1d657a2db88418a4cf5a6b
+  after all six Ubuntu checks passed. Main CI/publication verification began.
+- Downloaded the actual release-test artifact and found only CTest files: upload-
+  artifact v4 excluded the hidden .artifacts directory. Test execution passed but
+  its promised integration logs/JUnit were absent. Enabled include-hidden-files
+  explicitly for the narrowly scoped test and release artifact paths.
+- This audit correction needs green PR and an actual artifact download check;
+  do not mark artifact retention/publication complete until verified.
