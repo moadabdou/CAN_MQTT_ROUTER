@@ -16,6 +16,8 @@ services:
 
   integration:
     profiles: [validation]
+    user: "${TEST_UID:-1000}:${TEST_GID:-1000}"
+    group_add: ["${DOCKER_GID:-0}"]
     build:
       context: .
       dockerfile: gateway/Dockerfile
@@ -37,4 +39,4 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     entrypoint: []
-    command: [python, -m, pytest, -q, tests, '--junitxml=.artifacts/container-junit.xml']
+    command: [python, -m, pytest, -q, tests, -o, cache_dir=.artifacts/pytest-cache, '--junitxml=.artifacts/container-junit.xml']

@@ -1,15 +1,17 @@
 # Active final validation phase
 
-Monitoring #12 and DBC/priority/tools #13 merged (main fe9e6d2). Actual Grafana
-screenshots inspected and CI artifact verified. Current worktree .scratch/containers
-on test/compose-resources adds full Docker backend, nine resource profiles, frozen
-APT dependencies, reproducibility check and actual Ubuntu VM validation helper.
-Local 29 container tests + all nine profiles pass before the latest freeze/TCP fix.
-Ubuntu VM is alive: .scratch/ubuntu-vm/qemu.pid/ssh-port/key/known_hosts in main tree.
-Release 29 Python +4 C pass; ASan timing failed at 56ms QoS2 (no losses). Source now
-sets TCP_NODELAY; retain strict timing assertion and rerun all VM variants.
-Finish frozen helper validation, commit/rebase/push phase, eight required Ubuntu
-checks, then reconcile final docs/evidence, verify publication and clean VM/tests.
+Monitoring #12 and DBC/priority/tools #13 merged (main fe9e6d2). Worktree
+.scratch/containers, branch test/compose-resources, PR #14 adds deployed faults,
+nine CPU/RAM profiles, frozen dependencies and native Ubuntu VM evidence.
+All three Ubuntu KVM variants passed 29 Python/4 C tests and real CAN I/O at
+ab1e8a4 after TCP_NODELAY; logs remain in .artifacts/native-ubuntu-vm. VM is stopped.
+Seven of eight PR gates passed at d74e0ab. Container gate failed before tests:
+digest-only broker pull had no plain tag, and cap-dropped root could not write
+CI-owned reports. Fixes use exact Compose broker ref and host UID/GID/socket group.
+Local repaired run passes 29 deployed tests and binary reproducibility; resource
+matrix rerun and updated CI pending. Finish #14 with eight green gates, reconcile
+final docs/evidence in docs/v2-complete, verify main publication and clean test
+resources. Do not claim physical CAN or Windows validation.
 
 # Current extension progress
 

@@ -312,3 +312,17 @@
   snapshot download returned 5xx. A subsequent index failure was isolated to the
   unused multiverse component; restricted/multiverse removed from sources because
   all project inputs are in main/universe. Full container/CI rerun required.
+
+## 2026-12-10 — Resume container CI portability fixes
+
+- Resumed PR #14: seven Ubuntu gates passed, but container acceptance failed before
+  execution because Docker's digest pull did not create the unpinned broker tag.
+  Resolve the broker's exact Compose image reference and inspect its local ID.
+- The same run exposed report permission failures: cap-dropped root cannot write
+  CI-user-owned bind mounts. Run the transient test tool as the host UID/GID,
+  adding only the Docker socket group; keep production container users unchanged.
+  Place pytest cache beside writable reports and allow ARTIFACT_HOST_DIR override.
+- PASS locally: repaired runner executes all 29 production-container tests; two
+  clean gateway builds compare byte-for-byte (SHA256 c1fec96c83515a966572b2e0b03e28a8858d8ff676427a21d6f2570a8432dd00).
+  Nine resource profiles are being repeated; updated Ubuntu CI remains pending.
+  Requirements: EF-11, ENF-05/06, T08/T10. Existing VM reports remain preserved.

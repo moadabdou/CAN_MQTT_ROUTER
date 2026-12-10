@@ -206,6 +206,11 @@ project labels before controlling containers. This is test tooling only; no
 production service mounts it. Unique test projects and EXIT cleanup remove all
 created services, namespaces and labelled ephemeral containers.
 
+The runner uses the invoking user's UID/GID for writable reports, with the Docker
+socket's group added explicitly. Set ARTIFACT_HOST_DIR to an absolute writable
+directory to retain reports elsewhere (for example when older root-owned reports
+already exist). Broker image lookup uses the exact digest in Compose.
+
 Docker dependencies resolve from signed Ubuntu snapshot 20261209T000000Z, with
 TLS bootstrapped from an integrity-pinned public CA package. Exact package payloads
 may be fetched from the ordinary archive only when they match the snapshot's
