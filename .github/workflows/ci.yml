@@ -44,6 +44,7 @@ jobs:
           sudo apt-get install -y libmosquitto-dev mosquitto python3-venv
           python3 -m venv .venv
           .venv/bin/pip install -r tests/requirements.txt
+      - run: scripts/install-can-tools.sh
       - name: Configure
         env:
           SAN: ${{ matrix.sanitizer }}

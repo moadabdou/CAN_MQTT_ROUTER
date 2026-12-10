@@ -260,3 +260,23 @@
   fixed the stat to threshold color mode and added a provisioning assertion.
 - First seven-gate Ubuntu run passed, including actual Grafana Chromium checks.
   Re-running after the observed visual fix before merging the monitoring phase.
+## 2026-12-10 — DBC, priority admission and named CAN tools
+
+- Monitoring PR #12 merged at 53245f0e014caa55a9cf1edaf2971436bb6bdb9b after
+  all seven Ubuntu gates passed. Actual browser artifacts include four PNGs;
+  local visual inspection verifies ONLINE/OFFLINE/recovery, populated graphs,
+  coherent outage accounting and corrected red high-loss threshold coloring.
+- Added versioned vehicle DBC, python-can SocketCAN simulation, cantools encoding
+  and a bounded-queue MQTT DBC consumer with signed temperature/unit handling.
+  Gateway stays protocol-generic. Actual simulator → gateway → consumer test passes.
+- Added opt-in priority overflow: admit a higher class by evicting the oldest
+  lowest-class queued frame, preserve FIFO among survivors and append new frame.
+  Priority class is independent of configured MQTT QoS. Drop/eviction accounting
+  remains coherent; default remains drop-newest. Unit wraparound/config and real
+  broker-absent critical-admission tests pass.
+- Added pinned can-utils source/checksum installer and container build, actual
+  cangen load and canplayer replay of a versioned standard .log trace. Host has
+  no packaged can-utils, so builds are isolated under ignored .scratch/tools.
+- PASS locally: 29 Python tests and 4 CTest cases. Generated hash-locked common
+  and browser dependencies; verified installation with --require-hashes. Ubuntu
+  and separate sanitizer gates must pass before merging this phase.

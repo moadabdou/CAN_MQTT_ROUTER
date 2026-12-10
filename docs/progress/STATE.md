@@ -1,3 +1,13 @@
+# Current extension progress
+
+Monitoring PR #12 merged (53245f0), actual Grafana pixels inspected, seven CI
+gates pass. Worktree .scratch/dbc on feat/dbc-priority-tools implements DBC,
+python-can, priority overflow and pinned cangen/canplayer. Local 29 Python +4 C
+tests pass. Commit/rebase this phase onto main, push PR and validate Ubuntu/sanitizers.
+Next: deployed container fault/resource matrix, snapshot dependency freeze and
+native Ubuntu KVM VM. Image download is in .scratch/ubuntu-vm/base.img; validate
+SHA256SUMS before use. User excludes unavailable physical CAN and Windows VM.
+
 # Active extension: full v2/P2 completion
 
 Read REMAINING.md first. Earlier P0/P1 acceptance below is historical; P2 scope is

@@ -34,7 +34,7 @@ typedef struct {
     /* All state below is protected by buffer.mutex. No I/O under that lock. */
     bool online, status_due, local_pending, offline_confirmed;
     unsigned active, data_active, max_active;
-    uint64_t received, completed, dropped, fifo_dropped, abandoned;
+    uint64_t received, completed, dropped, fifo_dropped, abandoned, priority_evicted;
     uint64_t ignored_rtr, ignored_error, invalid, kernel_dropped, connections;
     uint64_t qos_count[3], qos_latency_ns[3], latency_buckets[3][LATENCY_BUCKETS];
     Flight flights[32]; /* publication_mutex serializes publish and MID lookup */
@@ -206,11 +206,14 @@ static void *receive_can(void *arg) {
         state_lock(g);
         g->kernel_dropped += kernel_drops;
         if (decoded == CAN_VALID) {
-            m.priority = (uint8_t)config_qos(&g->cfg, m.id);
+            m.priority = (uint8_t)config_priority(&g->cfg, m.id);
             ++g->received;
-            if (!buffer_push_locked(&g->buffer, &m)) {
+            BufferPushResult offered = buffer_offer_locked(&g->buffer, &m);
+            if (offered != BUFFER_ENQUEUED) {
                 ++g->dropped;
                 ++g->fifo_dropped;
+                if (offered == BUFFER_REPLACED)
+                    ++g->priority_evicted;
             }
         } else if (decoded == CAN_IGNORED_RTR)
             ++g->ignored_rtr;
@@ -249,6 +252,8 @@ static size_t render_metrics(void *context, char *out, size_t capacity) {
     METRIC("completed_total", "counter", "Completed data publications", g->completed);
     METRIC("dropped_total", "counter", "Dropped and abandoned data frames", g->dropped);
     METRIC("fifo_dropped_total", "counter", "Frames lost to queue overflow", g->fifo_dropped);
+    METRIC("priority_evicted_total", "counter", "Lower-priority queued frames evicted",
+           g->priority_evicted);
     METRIC("abandoned_total", "counter", "Frames abandoned at shutdown", g->abandoned);
     METRIC("pending", "gauge", "Queued local and inflight data frames", pending);
     METRIC("queue_depth", "gauge", "Current FIFO occupancy", g->buffer.count);
@@ -313,8 +318,8 @@ static void snapshot(Gateway *g, bool final) {
     snprintf(
         line, sizeof line,
         "{\"type\":\"%s\",\"received\":%" PRIu64 ",\"completed\":%" PRIu64 ",\"dropped\":%" PRIu64
-        ",\"pending\":%" PRIu64 ",\"fifo_dropped\":%" PRIu64 ",\"abandoned\":%" PRIu64
-        ",\"queue\":%zu,\"queue_high_water\":%zu"
+        ",\"pending\":%" PRIu64 ",\"fifo_dropped\":%" PRIu64 ",\"priority_evicted\":%" PRIu64
+        ",\"abandoned\":%" PRIu64 ",\"queue\":%zu,\"queue_high_water\":%zu"
         ",\"local_pending\":%u,\"inflight\":%u,\"max_inflight\":%u"
         ",\"ignored_rtr\":%" PRIu64 ",\"ignored_error\":%" PRIu64 ",\"invalid\":%" PRIu64
         ",\"kernel_dropped\":%" PRIu64 ",\"connections\":%" PRIu64 ",\"online\":%s,\"invariant\":%s"
@@ -323,7 +328,7 @@ static void snapshot(Gateway *g, bool final) {
         ",\"qos_completed\":[%" PRIu64 ",%" PRIu64 ",%" PRIu64 "]"
         ",\"latency_mean_ms\":[%.6f,%.6f,%.6f],\"log_dropped\":%" PRIuFAST64 "}",
         final ? "summary" : "metrics", g->received, g->completed, g->dropped, pending,
-        g->fifo_dropped, g->abandoned, g->buffer.count, g->buffer.high_water,
+        g->fifo_dropped, g->priority_evicted, g->abandoned, g->buffer.count, g->buffer.high_water,
         (unsigned)g->local_pending, g->data_active, g->max_active, g->ignored_rtr, g->ignored_error,
         g->invalid, g->kernel_dropped, g->connections, g->online ? "true" : "false",
         g->received == g->completed + g->dropped + pending ? "true" : "false",
@@ -378,6 +383,7 @@ int main(int argc, char **argv) {
         close(g.can_fd);
         return 1;
     }
+    g.buffer.priority_overflow = g.cfg.priority_overflow;
     if (pthread_mutex_init(&g.publication_mutex, NULL)) {
         buffer_destroy(&g.buffer);
         close(g.can_fd);

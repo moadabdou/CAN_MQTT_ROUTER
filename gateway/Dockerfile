@@ -5,6 +5,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential=12.10ubuntu1 cmake=3.28.3-1build7 pkg-config=1.8.1-2build1 \
     libmosquitto-dev=2.0.18-1build3 && rm -rf /var/lib/apt/lists/*
+ADD --checksum=sha256:b84a963b5a92888ae3b7d183af388b1152f51db1427b0701649e8c315b891bb2 https://codeload.github.com/linux-can/can-utils/tar.gz/01083a64ebf28cc716efe2d2fd51c141042ae34b /tmp/can-utils.tar.gz
+RUN mkdir /opt/can-utils && tar -xzf /tmp/can-utils.tar.gz --strip-components=1 -C /opt/can-utils \
+    && cmake -S /opt/can-utils -B /opt/can-utils-build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /opt/can-utils-build --parallel 2 --target cangen canplayer \
+    && mkdir -p /out/tools && cp /opt/can-utils-build/cangen /opt/can-utils-build/canplayer /out/tools/
 WORKDIR /src
 COPY CMakeLists.txt ./
 COPY gateway ./gateway
@@ -36,6 +41,7 @@ COPY tests/requirements.txt /app/tests/requirements.txt
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r tests/requirements.txt
 ENV PATH="/opt/venv/bin:$PATH" GATEWAY_BINARY=/usr/local/bin/can-mqtt-gateway
 COPY --from=build /out/bin/can-mqtt-gateway /usr/local/bin/
+COPY --from=build /out/tools/ /usr/local/bin/
 COPY simulator /app/simulator
 COPY tests /app/tests
 COPY scripts/compose_smoke.py /app/scripts/compose_smoke.py
