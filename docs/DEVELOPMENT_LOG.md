@@ -213,3 +213,16 @@
   mandatory for this documentation PR. Later doc-only revisions republish normally.
 - Removed our CAN interfaces, test brokers, Compose containers/networks and test
   image tags. Ignored reports and scratch checkout retained; tracked tree clean.
+
+## 2026-12-10 — CI runtime maintenance
+
+- Completed handoff PR #10 merged at e57d5d18bc302eb8d7b781dd2e86928d39b6ff35;
+  its main CI passed. Final inspection reported deprecated Node 20 action runtime
+  being forcibly upgraded by GitHub. Refreshed all five GitHub/Docker action pins
+  to actual current stable releases and verified each action declares node24.
+- Pins discovered from upstream release and commit metadata: checkout 7.0.1,
+  upload-artifact 7.0.2, setup-buildx 4.4.1, login 4.8.0, build-push 7.4.0.
+  Source runtime and tests are unchanged; actionlint passes. Require all six
+  Ubuntu gates and actual publication with the refreshed actions before closing.
+- Additional registry inspection parsed SLSA provenance and SPDX SBOM (96 packages)
+  and pulled/ran the accepted image locally, independently of the publish runner.

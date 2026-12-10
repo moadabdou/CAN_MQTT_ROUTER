@@ -36,6 +36,7 @@ remains open. Optional P2 features are outside the accepted scope.
 
 - Repository: moadabdou/CAN_MQTT_ROUTER (public). Agent root uses
   `runuser -u moadabdou -- gh …` and that user for Git; never copy credentials.
+- Actions use SHA-pinned current stable Node 24 runtimes (CI maintenance PR).
 - Main stays protected. Feature branch → PR → all checks green → squash merge.
 - Every implementation commit updates DEVELOPMENT_LOG.md; record requirement IDs,
   actual validation and remaining limitations. Keep future changes incremental.
