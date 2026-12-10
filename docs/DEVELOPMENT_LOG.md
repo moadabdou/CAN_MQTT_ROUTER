@@ -1,0 +1,30 @@
+# Development log
+
+## 2026-12-10 — Phase 0 foundation
+
+- Read all 11 pages of the supplied v2 specification; no original teacher's
+  requirements are available. P0/P1 define the implementation baseline.
+- Workspace initially contained only the PDF; no Git metadata or implementation.
+- Host: CachyOS, Linux 7.3.6-1-cachyos, x86_64. CMake, GCC, Clang,
+  Ninja, Python, Docker Engine/Compose and GitHub CLI are installed.
+- Docker daemon was inactive. libmosquitto and pytest were not installed.
+- GitHub authentication is available under the normal machine account, with
+  repository and workflow permissions; root's gh configuration has no login.
+  Existing user commit identity is available. Never copy tokens into the project.
+- PASS: loaded vcan, created a temporary interface, sent and received an exact
+  classical CAN frame using two real CAN_RAW sockets with a two-second timeout,
+  closed sockets and removed the interface.
+- Created development plan, validation map and ignored artifact directories.
+- Installed Mosquitto/libmosquitto 2.1.2 and pytest 9.2.0; started Docker Engine
+  (29.10.1). Existing stopped services were not otherwise modified.
+- Added repeatable scripts/preflight.sh with cleanup and bounded real SocketCAN
+  checks for standard, extended and zero-length payloads. PASS locally; bash -n
+  and git diff --check also pass.
+- Selected private moadabdou/CAN_MQTT_ROUTER using the authenticated account and
+  existing Git identity. Bootstrap main contains one empty commit only; all
+  project content is submitted via the foundation PR.
+- Foundation CI targets ubuntu-24.04 with a pinned checkout action and actual
+  SocketCAN preflight. Future phases add their build/test jobs incrementally;
+  this foundation job is not evidence that gateway tests exist or pass.
+- Pending: GitHub foundation run and PR merge, then CMake/core implementation
+  and all gateway acceptance gates.

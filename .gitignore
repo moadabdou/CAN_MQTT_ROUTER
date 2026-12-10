@@ -1,0 +1,11 @@
+/build*/
+/.scratch/
+/.venv/
+/.artifacts/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+/Testing/

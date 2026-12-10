@@ -1,0 +1,28 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  foundation:
+    name: Ubuntu foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install CAN preflight dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iproute2 kmod
+      - name: Check shell syntax
+        run: bash -n scripts/preflight.sh
+      - name: Real SocketCAN preflight
+        run: sudo scripts/preflight.sh
+      - name: Check patch whitespace
+        run: git diff --check
