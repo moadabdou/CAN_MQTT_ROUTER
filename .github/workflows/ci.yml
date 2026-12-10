@@ -75,3 +75,18 @@ jobs:
       - run: find gateway -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 clang-format-18 --dry-run --Werror
       - run: cmake -S . -B build
       - run: find gateway/src -name '*.c' -print0 | xargs -0 -n1 clang-tidy-18 -p build --checks='-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling' --warnings-as-errors='*'
+  compose:
+    name: Ubuntu Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Host preflight
+        run: sudo scripts/preflight.sh
+      - name: Build and exercise deployed gateway
+        run: scripts/test-compose.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: compose-evidence
+          path: .artifacts/
