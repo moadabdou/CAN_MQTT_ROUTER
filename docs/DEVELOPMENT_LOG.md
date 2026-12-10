@@ -31,3 +31,7 @@
 
 - Review found Git treated the PDF as text; added .gitattributes to preserve it
   as binary. Re-ran staged whitespace checks successfully after this correction.
+
+- First Ubuntu run passed the actual CAN preflight but exposed shallow checkout
+  history in the patch check. Set checkout fetch-depth to 2 so HEAD^ exists.
+  Kept the failed run as evidence; no merge was attempted with a failed check.
