@@ -56,7 +56,7 @@ jobs:
       - name: Real C SocketCAN receive
         run: sudo scripts/with-vcan.sh build/gateway/test_can_io
       - name: MQTT integration, resilience and load
-        run: sudo scripts/with-vcan.sh .venv/bin/pytest -q tests/integration --junitxml=.artifacts/integration.xml
+        run: sudo scripts/with-vcan.sh .venv/bin/pytest -q tests --junitxml=.artifacts/integration.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
