@@ -61,6 +61,8 @@ def main():
     for uid in ['can-overview', 'can-resilience']:
         dashboards[uid] = get_json(args.grafana + '/api/dashboards/uid/' + uid)
         assert dashboards[uid]['meta']['provisioned']
+    loss = next(p for p in dashboards["can-overview"]["dashboard"]["panels"] if p["title"] == "Gateway loss")
+    assert loss["fieldConfig"]["defaults"]["color"]["mode"] == "thresholds"
     errors = []
     screenshots = []
     with sync_playwright() as playwright:

@@ -252,3 +252,11 @@
   artifacts; an additional Grafana visual gate is being added to protected main.
 - Browser installed and launched successfully on CachyOS. Initial full monitoring
   image/visual test build is in progress; no screenshot result is claimed yet.
+
+- Local visual run passed healthy/outage/recovery checks with four real screenshots,
+  no browser errors, target UP, confirmed reconnection and accounting intact.
+  Manually inspected Overview/Resilience/recovery pixels. Visual review caught a
+  high-loss stat incorrectly staying green because palette mode overrode thresholds;
+  fixed the stat to threshold color mode and added a provisioning assertion.
+- First seven-gate Ubuntu run passed, including actual Grafana Chromium checks.
+  Re-running after the observed visual fix before merging the monitoring phase.
