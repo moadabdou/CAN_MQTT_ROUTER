@@ -25,4 +25,4 @@ jobs:
       - name: Real SocketCAN preflight
         run: sudo scripts/preflight.sh
       - name: Check patch whitespace
-        run: git diff --check
+        run: git diff --check HEAD^ HEAD

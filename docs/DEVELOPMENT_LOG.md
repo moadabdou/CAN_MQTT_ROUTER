@@ -28,3 +28,6 @@
   this foundation job is not evidence that gateway tests exist or pass.
 - Pending: GitHub foundation run and PR merge, then CMake/core implementation
   and all gateway acceptance gates.
+
+- Review found Git treated the PDF as text; added .gitattributes to preserve it
+  as binary. Re-ran staged whitespace checks successfully after this correction.
