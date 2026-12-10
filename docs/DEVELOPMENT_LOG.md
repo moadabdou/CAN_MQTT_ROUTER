@@ -100,3 +100,9 @@
   latency means remained below 23 ms per QoS in these local runs, with all
   10,000 frames completed and no gateway/kernel drops. Receiver merge SHA is
   890e606e0a2a47be5287fa7461f38b5109a64b73. Rebased phase 3 onto this base.
+
+- Ubuntu libmosquitto 2.0 initial-refusal recovery failed while host 2.1 passed.
+  Replaced library-owned network threading with an explicit single network thread
+  calling mosquitto_loop and reconnect_async. Backoff is 1–30 seconds and waits
+  are interruptible in 20ms slices, preserving bounded offline shutdown. Kept
+  threaded_set so publication callbacks cannot run synchronously under MID lock.

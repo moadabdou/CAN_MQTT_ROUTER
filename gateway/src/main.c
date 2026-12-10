@@ -23,8 +23,8 @@ typedef struct {
     Logger logger;
     struct mosquitto *mqtt;
     pthread_mutex_t publication_mutex;
-    pthread_t rx_thread;
-    atomic_bool stop_rx, rx_failed;
+    pthread_t rx_thread, network_thread;
+    atomic_bool stop_rx, rx_failed, stop_network;
     int can_fd;
     /* All state below is protected by buffer.mutex. No I/O under that lock. */
     bool online, status_due, local_pending, offline_confirmed;
@@ -139,6 +139,44 @@ static bool submit(Gateway *g, const CANMessage *message, const char *status) {
     pthread_mutex_unlock(&g->publication_mutex);
     return rc == MOSQ_ERR_SUCCESS;
 }
+/* Own the retry loop: libmosquitto 2.0 loop_start can exit on initial failure.
+ * This thread alone drives network I/O; threaded_set keeps publish asynchronous.
+ * Sleep in short slices so offline shutdown never waits for the backoff. */
+static void *network_loop(void *arg) {
+    Gateway *g = arg;
+    unsigned backoff = 1;
+    while (!atomic_load(&g->stop_network)) {
+        int rc = mosquitto_loop(g->mqtt, 50, 1);
+        if (rc == MOSQ_ERR_SUCCESS) {
+            state_lock(g);
+            if (g->online)
+                backoff = 1;
+            state_unlock(g);
+            continue;
+        }
+        state_lock(g);
+        g->online = false;
+        wake_locked(g);
+        state_unlock(g);
+        uint64_t until = monotonic_ns() + (uint64_t)backoff * 1000000000ULL;
+        while (!atomic_load(&g->stop_network) && monotonic_ns() < until) {
+            struct timespec pause = {.tv_nsec = 20000000};
+            nanosleep(&pause, NULL);
+        }
+        if (atomic_load(&g->stop_network))
+            break;
+        mosquitto_reconnect_async(g->mqtt);
+        if (backoff < 30)
+            backoff = backoff > 15 ? 30 : backoff * 2;
+    }
+    mosquitto_loop_write(g->mqtt, 1);
+    return NULL;
+}
+static void stop_network(Gateway *g) {
+    mosquitto_disconnect(g->mqtt);
+    atomic_store(&g->stop_network, true);
+    pthread_join(g->network_thread, NULL);
+}
 static void *receive_can(void *arg) {
     Gateway *g = arg;
     unsigned previous = 0;
@@ -226,6 +264,7 @@ int main(int argc, char **argv) {
     char error[160];
     atomic_init(&g.stop_rx, false);
     atomic_init(&g.rx_failed, false);
+    atomic_init(&g.stop_network, false);
     if (!config_load(&g.cfg, error, sizeof error)) {
         fprintf(stderr, "%s\n", error);
         return 2;
@@ -265,18 +304,17 @@ int main(int argc, char **argv) {
     mosquitto_disconnect_callback_set(g.mqtt, on_disconnect);
     mosquitto_publish_callback_set(g.mqtt, on_publish);
     if (mosquitto_will_set(g.mqtt, "can/gateway/status", 7, "offline", 1, true) ||
-        mosquitto_reconnect_delay_set(g.mqtt, 1, 30, true) ||
+        mosquitto_threaded_set(g.mqtt, true) ||
         mosquitto_int_option(g.mqtt, MOSQ_OPT_SEND_MAXIMUM, g.cfg.max_inflight))
         goto fail_mqtt;
     int rc = mosquitto_connect_async(g.mqtt, g.cfg.mqtt_host, (int)g.cfg.mqtt_port,
                                      (int)g.cfg.keepalive);
     if (rc != MOSQ_ERR_SUCCESS && rc != MOSQ_ERR_ERRNO && rc != MOSQ_ERR_EAI)
         goto fail_mqtt;
-    if (mosquitto_loop_start(g.mqtt))
+    if (pthread_create(&g.network_thread, NULL, network_loop, &g))
         goto fail_mqtt;
     if (pthread_create(&g.rx_thread, NULL, receive_can, &g)) {
-        mosquitto_disconnect(g.mqtt);
-        mosquitto_loop_stop(g.mqtt, true);
+        stop_network(&g);
         goto fail_mqtt;
     }
     bool draining = false, offline_sent = false;
@@ -328,8 +366,7 @@ int main(int argc, char **argv) {
         wait_for_work(&g);
     }
     /* Stop callbacks before classifying all remaining accepted frames as abandoned. */
-    mosquitto_disconnect(g.mqtt);
-    mosquitto_loop_stop(g.mqtt, true);
+    stop_network(&g);
     state_lock(&g);
     uint64_t remaining = pending_locked(&g);
     g.dropped += remaining;
