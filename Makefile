@@ -20,3 +20,10 @@ demo:
 	docker compose --profile demo run --rm simulator
 down:
 	docker compose --profile demo down -v --remove-orphans
+.PHONY: monitor-up monitor-down monitor-test
+monitor-up:
+	docker compose -f compose.yaml -f compose.monitoring.yaml --profile monitoring up -d --build --wait
+monitor-down:
+	docker compose -f compose.yaml -f compose.monitoring.yaml --profile monitoring down -v --remove-orphans
+monitor-test:
+	scripts/test-monitoring.sh

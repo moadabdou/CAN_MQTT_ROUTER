@@ -139,3 +139,28 @@ the gateway image. Roll back by putting the previous verified digest in the same
 file and repeating the command. Stop/drain behavior and status semantics remain
 the same. Source archives and test reports are workflow artifacts; retain a copy
 if your required audit period exceeds GitHub's configured artifact retention.
+
+## Prometheus and Grafana
+
+Install browser test tools with `.venv/bin/pip install -r tests/requirements-visual.txt`
+and `PLAYWRIGHT_BROWSERS_PATH="$PWD/.scratch/browsers" .venv/bin/playwright install chromium`
+(on Ubuntu CI, `--with-deps` installs browser OS dependencies too).
+
+`make monitor-up` provisions Prometheus at http://localhost:19090 and Grafana at
+http://localhost:13000. Grafana's Overview and Resilience dashboards are provisioned
+with a Prometheus data source and local anonymous Viewer access. Ports bind only
+to 127.0.0.1. Start traffic with `make demo` or run the simulator's mixed-QoS load
+mode to populate all latency classes. `make monitor-down` tears down the demo.
+
+The native HTTP exporter is opt-in: METRICS_PORT=9100 and METRICS_BIND=127.0.0.1.
+Compose enables it on its private namespace at 0.0.0.0:9100 so Prometheus can scrape
+can-bus:9100. No exporter host port is published. JSON metrics now include direct
+loss_percent and per-interval RX/completion rates. HTTP exports counters, gauges,
+mean rate since startup and cumulative per-QoS histograms from 1ms to 30s/+Inf.
+Dashboards use Prometheus rates and histogram queries; QoS0 remains local-send.
+
+`make monitor-test` creates an isolated stack and generates real CAN traffic,
+asserts scrape health/metrics, exercises Grafana with Chromium, stops/restarts the
+broker, and saves healthy/offline/recovered screenshots plus a resilience view.
+Reports, browser errors and service logs are retained under ignored .artifacts/;
+CI uploads them as grafana-visual-evidence. Test services and volumes are removed.

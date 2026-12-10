@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 2s
+  evaluation_interval: 2s
+scrape_configs:
+  - job_name: can-gateway
+    scrape_timeout: 1s
+    static_configs:
+      - targets: ['can-bus:9100']

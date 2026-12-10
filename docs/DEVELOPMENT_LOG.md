@@ -243,3 +243,12 @@
   slow-client delivery and shutdown. clang-tidy passes for new C code.
 - Provisioning Prometheus/Grafana and real browser verification are in progress;
   do not merge monitoring until actual dashboard checks/screenshots and CI pass.
+
+- Provisioned digest-pinned Prometheus 3.16.0 and Grafana 13.4.0, two versioned
+  dashboards, read-only data-source provisioning and loopback-only UI ports.
+- Added browser automation checking actual rendered canvases, populated panels,
+  healthy/offline/recovered status, scrape/query health, queue saturation and
+  accounting through a real broker outage. Screenshots/logs are retained as CI
+  artifacts; an additional Grafana visual gate is being added to protected main.
+- Browser installed and launched successfully on CachyOS. Initial full monitoring
+  image/visual test build is in progress; no screenshot result is claimed yet.

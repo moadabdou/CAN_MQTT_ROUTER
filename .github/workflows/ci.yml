@@ -93,3 +93,23 @@ jobs:
           include-hidden-files: true
           name: compose-evidence
           path: .artifacts/
+  monitoring:
+    name: Grafana visual verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.scratch/browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo scripts/preflight.sh
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r tests/requirements-visual.txt
+          .venv/bin/playwright install --with-deps chromium
+      - run: scripts/test-monitoring.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          include-hidden-files: true
+          name: grafana-visual-evidence
+          path: .artifacts/

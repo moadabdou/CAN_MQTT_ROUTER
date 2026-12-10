@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 static bool ready(int fd, short events, MetricsHTTP *s, uint64_t deadline) {
     while (!atomic_load(&s->stop) && monotonic_ns() < deadline) {
