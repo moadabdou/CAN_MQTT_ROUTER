@@ -74,3 +74,24 @@
 - Core PR #2 merged at 427bff3 with all five required Ubuntu checks passing.
   Rebased CAN phase on reviewed main, preserving both log sections. Added the
   real C SocketCAN test to every C build job, including ASan/UBSan and TSan.
+
+## 2026-12-10 — Phase 3 MQTT integration
+
+- Receiver PR #3 passed all Ubuntu checks, including real CAN I/O under both
+  sanitizers, and merged. A transient GitHub merge permission error cleared on
+  retry with explicit repository and unchanged expected head; protections stayed on.
+- Added gateway RX/TX/network threads, synchronized MID registration, global cap
+  including status publications, bounded queue/local pending, persistent client
+  identity, initial retry/reconnect, retained online/Will/offline, coherent metrics
+  and deadline-limited drain/abandon accounting.
+- Moved the bounded async logger forward from phase 4 so all snapshots and logs
+  already avoid blocking gateway/network threads; blocked output is counted.
+- PASS locally: eight actual CAN/broker integration tests, including mixed-QoS
+  10k-frame load. No data/drop loss; latency targets pass for all three QoS.
+- Corrected the test's cross-QoS subscriber-order assumption: MQTT handshakes can
+  complete in different order; exact payload/QoS checks now identify each topic.
+  Single-stream FIFO order is still asserted during initial-outage recovery.
+- Sanitizer integration and Ubuntu expanded checks pending. Added artifact upload
+  for JUnit, broker/gateway logs and benchmark JSON on every CI outcome.
+- Repository now reports public visibility (changed outside this implementation);
+  retained the existing setting and did not change it back.

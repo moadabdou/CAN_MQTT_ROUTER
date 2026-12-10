@@ -12,17 +12,21 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phase 1 PR #2 merged at 427bff3 (all five Ubuntu checks passed).
-- Phase 2 feat/socketcan-receiver: decode, nonblocking RX, kernel drops and real
-  C CAN I/O tests pass locally, including ASan/UBSan and TSan decode tests.
-- Phase 2 Ubuntu PR/checks pending. No gateway executable yet.
+- Core PR #2 merged (427bff3); receiver PR #3 merged after all Ubuntu checks.
+- Phase 3 feat/mqtt-delivery is stacked on receiver branch (base 5423b36).
+- Executable, async logger and eight real CAN/MQTT tests implemented. Local
+  Release integration and mixed-QoS load pass; sanitizer runs currently pending.
+- Must commit phase 3, rebase onto origin/main after #3 squash, then open PR.
+- CI now installs libmosquitto and runs the full integration suite in all variants.
 
 ## Next
 
-1. Merge green phase 2 PR; record SHA.
-2. MQTT publishing, retry, status, coherent accounting and bounded shutdown.
-3. Async logger, simulator/replay, Compose, full fault/load suite and release docs.
-4. Full local and Ubuntu acceptance; record measured targets and limitations.
+1. Finish phase 3 sanitizer/Ubuntu gates and merge.
+2. Simulator/replay and logger pressure tests (phase 4).
+3. Multi-stage Docker/Compose deployment and its real smoke test (phase 5).
+4. Additional in-flight fault/backpressure tests and recorded benchmarks (phase 6).
+5. Operator/architecture/release docs, immutable release artifacts and clean checkout
+   acceptance. Keep main protected; never claim pending work complete.
 
 ## Conventions
 

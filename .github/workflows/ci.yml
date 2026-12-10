@@ -38,6 +38,12 @@ jobs:
         sanitizer: [release, address, thread]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install build and integration dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmosquitto-dev mosquitto python3-venv
+          python3 -m venv .venv
+          .venv/bin/pip install -r tests/requirements.txt
       - name: Configure
         env:
           SAN: ${{ matrix.sanitizer }}
@@ -49,6 +55,8 @@ jobs:
       - run: ctest --test-dir build --output-on-failure --output-junit results.xml
       - name: Real C SocketCAN receive
         run: sudo scripts/with-vcan.sh build/gateway/test_can_io
+      - name: MQTT integration, resilience and load
+        run: sudo scripts/with-vcan.sh .venv/bin/pytest -q tests/integration --junitxml=.artifacts/integration.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -56,13 +64,14 @@ jobs:
           path: |
             build/results.xml
             build/Testing/Temporary/
+            .artifacts/
   quality:
     name: C quality
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: sudo apt-get update && sudo apt-get install -y clang-format-18 clang-tidy-18
+      - run: sudo apt-get update && sudo apt-get install -y clang-format-18 clang-tidy-18 libmosquitto-dev
       - run: find gateway -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 clang-format-18 --dry-run --Werror
       - run: cmake -S . -B build
       - run: find gateway/src -name '*.c' -print0 | xargs -0 -n1 clang-tidy-18 -p build --checks='-*,clang-analyzer-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling' --warnings-as-errors='*'
