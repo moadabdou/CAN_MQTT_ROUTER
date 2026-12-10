@@ -1,35 +1,45 @@
-# Resume state
+# Resume state — P0/P1 complete
 
-Read this file, DEVELOPMENT_PLAN.md, DEVELOPMENT_LOG.md and git status before
-continuing. Update this file in every phase. Do not trust chat summaries alone.
+The complete gateway is implemented and accepted. Read this file, README.md,
+docs/ACCEPTANCE.md and git status before further changes. No implementation phase
+remains open. Optional P2 features are outside the accepted scope.
 
-## Completed
+## Delivered
 
-- Phase 0: PR #1 merged at 9ded824e647b84dac0e51c6eb51b3088edd885de.
-- GitHub (now public): moadabdou/CAN_MQTT_ROUTER; use `runuser -u moadabdou -- gh …`
-  and the same user for Git. Main is protected; merge via green PR only.
-- Local host real vcan preflight and GitHub Ubuntu preflight passed.
+- C11 SocketCAN receiver; bounded synchronized FIFO/drop-newest; runtime config;
+  exact standard/extended JSON; configurable QoS 0/1/2.
+- Explicit MQTT network retry across libmosquitto 2.0/2.1, synchronized MID
+  tracking, global publication bound, retained status/Will and bounded drain.
+- Coherent loss/latency metrics, bounded async logger and pressure tests.
+- Normal/load/emergency simulator, validated replay and versioned demo trace.
+- Multi-stage non-root runtime, shared CAN Compose namespace and real deployed
+  smoke test; no permanent privileged mode or default public broker port.
+- Protected PR workflow: six required Ubuntu checks, Release/ASan+UBSan/TSan,
+  static/workflow checks, real CAN integration/fault/load tests and diagnostics.
+- CI-gated exact-revision GHCR image, SBOM/provenance and source/checksum manifest.
 
-## Current
+## Acceptance evidence
 
-- Phases 0–7 implemented; final PR #8 merged at a70f7d6 after six green checks.
-- Main CI 48451656208 is running and should trigger first GHCR publication.
-- Artifact audit found v4 excluded hidden .artifacts logs despite green tests.
-  Current fix/ci-artifact-retention explicitly includes hidden files for scoped
-  test/release uploads. Must PR/merge green, then download actual evidence.
+- Fresh checkout: Release build, 3 CTest and all 21 Python tests pass.
+- Same cumulative suite and deployed Compose pass on clean GitHub Ubuntu VMs.
+- 10k frames at 1kHz: zero nominal drops; measured QoS means below 50ms.
+- Actual corrected CI artifact downloaded: 21-test JUnit, 10 broker logs,
+  11 gateway logs and benchmark JSON verified (run 48451792090).
+- Published code revision a70f7d69117966f36d1d657a2db88418a4cf5a6b verified by
+  workflow 48451845407: pull/run by digest, source/checksums and attestation entry.
+- Diagnostic-retention correction merged in PR #9 at
+  3e8f4ec75135f12ee3360fa2c456384684685ff3. It changes no runtime behavior.
+- Later documentation revisions run the same six gates and publish their own
+  SHA image automatically. See GitHub for the latest merge/publication SHA.
 
-## Next
+## Working conventions
 
-1. Verify corrected artifacts contain all 21-test JUnit, broker logs and benchmarks.
-2. Verify corrected main publication succeeds, pull/run by digest in workflow,
-   download release manifest/source/checksums and inspect OCI attestation entries.
-3. Record completed state and exact digest/run in a final documentation PR; all
-   functional tests already pass. Keep tree clean and only remove own resources.
-
-## Conventions
-
-- Artifacts: ignored .artifacts/, .scratch/, build*/, .venv/.
-- Git identity comes from the normal account. No credentials in project files.
-- Every commit includes DEVELOPMENT_LOG evidence; every PR names requirements,
-  actual validation and remaining limitations. Main requires green checks.
-- Temporary CAN interfaces and broker processes must be cleaned up.
+- Repository: moadabdou/CAN_MQTT_ROUTER (public). Agent root uses
+  `runuser -u moadabdou -- gh …` and that user for Git; never copy credentials.
+- Main stays protected. Feature branch → PR → all checks green → squash merge.
+- Every implementation commit updates DEVELOPMENT_LOG.md; record requirement IDs,
+  actual validation and remaining limitations. Keep future changes incremental.
+- Temporary files: ignored .scratch/, .artifacts/, build*/ and .venv/.
+- Test-created CAN interfaces, processes, containers/networks and image tags were
+  removed. Diagnostic files remain ignored; unrelated host services were untouched.
+- Root-created source directories may need chown before normal-user rebases.

@@ -32,6 +32,7 @@ checks 10,000 frames at 1,000/s. Ubuntu CI separately runs Release, ASan/UBSan,
 TSan, static checks and a deployed-container smoke test. Artifacts retain logs,
 JUnit and benchmark JSON. See [measured evidence](docs/validation/2026-12-10-native.md).
 
+- [Completed acceptance and published artifact](docs/ACCEPTANCE.md)
 - [Specification PDF](docs/CAN_MQTT_Exigences_et_Conception_v2.pdf)
 - [Requirement/test map](docs/VALIDATION.md)
 - [Architecture decisions](docs/adr/001-concurrency-and-accounting.md)

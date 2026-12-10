@@ -116,3 +116,26 @@ output rejection. See the benchmark evidence for actual measurements.
 
 No dashboard is required or bundled in P0/P1. Operator output and actual protocol
 behavior are verified; optional Grafana/Prometheus/DBC/resource profiles remain P2.
+
+## Published revisions and rollback
+
+After successful main CI, the publication workflow creates
+`ghcr.io/moadabdou/can_mqtt_router:sha-<full-commit>` and a source/checksum/image
+manifest artifact. Download that workflow artifact and run `sha256sum -c SHA256SUMS`
+in its directory. Use the recorded `image.txt` digest for exact image identity.
+Authenticate to GHCR with an account/token allowed to read the package if required.
+
+To update an existing running demo, create an ignored `.scratch/release.yaml`:
+
+```yaml
+services:
+  gateway:
+    image: ghcr.io/moadabdou/can_mqtt_router@sha256:<digest-from-image.txt>
+```
+
+Then run `docker compose -f compose.yaml -f .scratch/release.yaml up -d --no-build
+--force-recreate gateway`. Keep the existing broker/can-bus; this replaces only
+the gateway image. Roll back by putting the previous verified digest in the same
+file and repeating the command. Stop/drain behavior and status semantics remain
+the same. Source archives and test reports are workflow artifacts; retain a copy
+if your required audit period exceeds GitHub's configured artifact retention.

@@ -196,3 +196,20 @@
   explicitly for the narrowly scoped test and release artifact paths.
 - This audit correction needs green PR and an actual artifact download check;
   do not mark artifact retention/publication complete until verified.
+
+## 2026-12-10 — Completed handoff
+
+- Artifact fix PR #9 merged at 3e8f4ec75135f12ee3360fa2c456384684685ff3 after
+  all six gates passed. Downloaded corrected CI artifact 48451792090 and verified
+  21 passing Python tests, 10 broker logs, 11 gateway logs and 10k benchmark JSON.
+- Actual publication 48451845407 succeeded for green main a70f7d6. Workflow pulled
+  and executed the image by digest. Downloaded source/registry manifests verify
+  all checksums; OCI index contains runtime plus build-attestation manifest.
+- Verified image: ghcr.io/moadabdou/can_mqtt_router@sha256:
+  543470b838cacf1921c81a5dd3215f78e4b5d75bb5bd1986852c8e759e204790.
+- All P0/P1 phases are complete. Added final acceptance/PR map and rollback guide;
+  resume state now records completion instead of relying on chat history.
+- Fresh-checkout 3 CTest + 21 Python acceptance passed; all six Ubuntu gates remain
+  mandatory for this documentation PR. Later doc-only revisions republish normally.
+- Removed our CAN interfaces, test brokers, Compose containers/networks and test
+  image tags. Ignored reports and scratch checkout retained; tracked tree clean.
