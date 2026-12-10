@@ -146,3 +146,9 @@
 - PASS: both new real CAN/Mosquitto tests locally. Teardown resumes paused brokers
   before terminating, so a failed assertion cannot leave a stopped process behind.
 - Compose PR #6 build/checks remain pending; phase 6 is stacked on that branch.
+
+- Added docs/validation/2026-12-10-native.md with actual identified-host load
+  counts and per-QoS latency, separate local-send and broker-ACK semantics, and
+  a link to passing Ubuntu integration evidence. Nominal targets are met locally.
+- Ubuntu Compose smoke passes on PR #6; local legacy image build is still pending.
+  Starting expanded phase 6 Ubuntu checks as a stacked PR while that completes.
