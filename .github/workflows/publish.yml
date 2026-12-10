@@ -53,6 +53,11 @@ jobs:
             org.opencontainers.image.revision=${{ env.REVISION }}
           provenance: mode=max
           sbom: true
+      - name: Verify published runtime
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: docker run --rm "$IMAGE@$DIGEST" --help
       - name: Package source and publication manifest
         env:
           IMAGE: ${{ steps.image.outputs.name }}
@@ -62,8 +67,9 @@ jobs:
           git archive --format=tar.gz --output=".artifacts/release/source-$REVISION.tar.gz" "$REVISION"
           printf '%s@%s\n' "$IMAGE" "$DIGEST" > .artifacts/release/image.txt
           printf '%s\n' "$REVISION" > .artifacts/release/revision.txt
+          docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw > .artifacts/release/manifest.json
           cd .artifacts/release
-          sha256sum source-*.tar.gz > SHA256SUMS
+          sha256sum source-*.tar.gz image.txt revision.txt manifest.json > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-${{ env.REVISION }}

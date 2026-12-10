@@ -181,3 +181,7 @@
 - Phase 7 final source/workflow checks pending; image publication must be verified
   after successful main CI. No dashboard exists in P0/P1; inspected actual CLI
   output and deployed MQTT payloads instead.
+
+- Strengthened actual publication verification: pull/run the pushed runtime by
+  immutable digest with --help and archive its registry manifest alongside source
+  checksums. This verifies registry delivery rather than only a successful build.
