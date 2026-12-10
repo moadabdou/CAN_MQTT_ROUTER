@@ -47,6 +47,8 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSANITIZER="$SAN"
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure --output-junit results.xml
+      - name: Real C SocketCAN receive
+        run: sudo scripts/with-vcan.sh build/gateway/test_can_io
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

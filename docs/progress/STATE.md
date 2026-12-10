@@ -12,18 +12,17 @@ continuing. Update this file in every phase. Do not trust chat summaries alone.
 
 ## Current
 
-- Phase 1 branch feat/core-buffer-config: message/JSON, bounded synchronized FIFO,
-  runtime config/QoS, CMake and unit/concurrency tests implemented.
-- Release, ASan/UBSan and TSan local checks pass. Ubuntu/quality checks pending.
-- CI expands incrementally; do not mistake foundation checks for full acceptance.
+- Phase 1 PR #2 merged at 427bff3 (all five Ubuntu checks passed).
+- Phase 2 feat/socketcan-receiver: decode, nonblocking RX, kernel drops and real
+  C CAN I/O tests pass locally, including ASan/UBSan and TSan decode tests.
+- Phase 2 Ubuntu PR/checks pending. No gateway executable yet.
 
 ## Next
 
-1. Complete phase 1 checks, PR and merge; record SHA here.
-2. Implement SocketCAN receiver with explicit decode tests (phase 2).
-3. MQTT publishing, retry, status, coherent accounting and bounded shutdown.
-4. Async logger, simulator/replay, Docker Compose, fault/load suite and release docs.
-5. Run full local and Ubuntu acceptance; record measured targets and limitations.
+1. Merge green phase 2 PR; record SHA.
+2. MQTT publishing, retry, status, coherent accounting and bounded shutdown.
+3. Async logger, simulator/replay, Compose, full fault/load suite and release docs.
+4. Full local and Ubuntu acceptance; record measured targets and limitations.
 
 ## Conventions
 

@@ -60,3 +60,17 @@
   Annex K migration checker under clang-analyzer-*; glibc does not implement
   snprintf_s/memset_s. Excluded only that portability checker, retaining all other
   analyzer checks and errors. All writes remain bounded and truncation-tested.
+## 2026-12-10 — Phase 2 CAN receiver (stacked on phase 1)
+
+- Added nonblocking SocketCAN with 50 ms polling, error-frame subscription,
+  SO_RXQ_OVFL kernel loss accounting, strict classical frame decoding and flags.
+- PASS locally: decode tests and C receiver exchanging standard/extended/RTR
+  frames on an isolated vcan interface, including bounded empty-read timeout.
+- Added scripts/with-vcan.sh to isolate and clean up real CAN tests.
+- Phase 1 Ubuntu release/address/thread/preflight pass; quality found an Annex K
+  portability warning for bounded snprintf/memset. Fix that precise checker in
+  the core branch before merging; do not bypass the quality job.
+
+- Core PR #2 merged at 427bff3 with all five required Ubuntu checks passing.
+  Rebased CAN phase on reviewed main, preserving both log sections. Added the
+  real C SocketCAN test to every C build job, including ASan/UBSan and TSan.
