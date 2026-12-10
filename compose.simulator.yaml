@@ -1,0 +1,5 @@
+# Managed background traffic; the default finite `make demo` stays unchanged.
+services:
+  simulator:
+    init: true
+    command: [load, --count, '${SIMULATOR_COUNT:-600000}', --rate, '${SIMULATOR_RATE:-1000}']

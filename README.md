@@ -51,6 +51,12 @@ make resource-profiles # all nine CPU/RAM combinations, 10k frames each
 make monitor-down
 ```
 
+With the gateway running, use `make simulator-run` for background mixed-QoS
+traffic (1,000 frames/s for 10 minutes), `make simulator-stop` to stop it, or
+`make simulator-kill` to terminate it immediately. It is a regular Compose
+service, visible with `docker compose --profile demo ps simulator`. Customize
+traffic with `make simulator-run SIMULATOR_COUNT=30000 SIMULATOR_RATE=500`.
+
 P0/P1 and the requested P2 extensions are implemented. Default overflow remains
 FIFO/drop-newest; set OVERFLOW_POLICY=priority for class-based admission while
 preserving FIFO among surviving frames. See [v2 validation evidence](docs/validation/2026-12-10-v2.md)

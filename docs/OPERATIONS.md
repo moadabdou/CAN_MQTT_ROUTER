@@ -157,6 +157,16 @@ with a Prometheus data source and local anonymous Viewer access. Ports bind only
 to 127.0.0.1. Start traffic with `make demo` or run the simulator's mixed-QoS load
 mode to populate all latency classes. `make monitor-down` tears down the demo.
 
+For managed background traffic, run `make simulator-run`. It starts one regular
+simulator service at 1,000 frames/s for 600,000 frames (10 minutes), split across
+all three QoS classes. Repeating the command while it is running does not add a
+second generator. Use `make simulator-stop` for normal termination or
+`make simulator-kill` for immediate SIGKILL; both target only this service.
+Change the workload with `make simulator-run SIMULATOR_COUNT=30000 SIMULATOR_RATE=500`.
+Inspect it using `docker compose --profile demo ps -a simulator`. These controls
+manage the regular service; older one-off `docker compose run` containers have
+their own lifecycle. The original `make demo` remains a foreground 60-second run.
+
 The native HTTP exporter is opt-in: METRICS_PORT=9100 and METRICS_BIND=127.0.0.1.
 Compose enables it on its private namespace at 0.0.0.0:9100 so Prometheus can scrape
 can-bus:9100. No exporter host port is published. JSON metrics now include direct

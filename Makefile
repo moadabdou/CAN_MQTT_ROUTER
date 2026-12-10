@@ -28,6 +28,16 @@ monitor-down:
 monitor-test:
 	scripts/test-monitoring.sh
 
+# Include monitoring definitions so existing Grafana/Prometheus are recognized.
+SIMULATOR_COMPOSE = docker compose -f compose.yaml -f compose.monitoring.yaml -f compose.simulator.yaml --profile demo
+.PHONY: simulator-run simulator-stop simulator-kill
+simulator-run:
+	$(SIMULATOR_COMPOSE) up -d --build simulator
+simulator-stop:
+	$(SIMULATOR_COMPOSE) stop simulator
+simulator-kill:
+	$(SIMULATOR_COMPOSE) kill simulator
+
 .PHONY: container-test resource-profiles
 container-test:
 	RESOURCE_PROFILES=0 scripts/test-container-suite.sh
