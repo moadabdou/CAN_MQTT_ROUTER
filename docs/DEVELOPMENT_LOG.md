@@ -401,3 +401,11 @@ colour in the rendered pages. The GitHub guide retains its colour graphics.
 
 Restored the original school colours and distinguished figure paths with
 colour. All typeset text, labels and mathematics remain black on white.
+
+### French project guide
+
+The root README now opens in French and links to README.en.md. Both versions
+use the JSON log field names in the accounting equation. Translated both
+animations, the task diagram and the throughput chart. Kept the original
+Grafana captures and executable examples. Checked local targets, anchors,
+GIF frames and 390 px and 960 px layouts in both languages.

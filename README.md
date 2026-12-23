@@ -1,16 +1,20 @@
-# CAN → MQTT Router
+# Passerelle CAN → MQTT
 
-![A speed sample travels from vcan0 through the gateway FIFO and Mosquitto to a subscriber that decodes 50 km/h.](docs/assets/route.gif)
+**Français** · [English](README.en.md)
 
-A Linux gateway that turns **classical CAN frames into MQTT messages**. It keeps reading while the broker is offline, holds a bounded backlog and counts every frame it has to discard.
+![Une mesure de vitesse passe de vcan0 à la file FIFO, puis à Mosquitto. L’abonné décode une vitesse de 50 km/h.](docs/assets/route-fr.gif)
 
-[Run the demo](#replay-five-frames) · [Architecture](#inside-the-gateway) · [Measurements](#where-the-queue-fills) · [Paper (FR, 10 pages)](docs/paper/router.pdf) · [CI](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/workflows/ci.yml)
+Cette passerelle Linux écrite en C transforme les **trames du bus CAN classique en messages MQTT**. Si le courtier se déconnecte, elle continue à lire le bus, stocke les trames dans une file de taille fixe et compte celles qu’elle doit écarter.
 
-## Replay five frames
+[Démonstration](#rejouer-cinq-trames) · [Architecture](#architecture-de-la-passerelle) · [Mesures](#saturation-de-la-file) · [Article scientifique (10 pages)](docs/paper/router.pdf) · [Intégration continue](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/workflows/ci.yml)
 
-Use Linux with SocketCAN, the `vcan` kernel module, Make, Python 3, iproute2, kmod and Docker Engine with Compose. No CAN adapter is needed. The [setup guide](docs/OPERATIONS.md) covers native builds and missing modules.
+## Rejouer cinq trames
 
-**Terminal 1** — Start the isolated stack and subscribe before sending traffic. The preflight uses sudo to create and remove a temporary interface.
+La démonstration utilise un bus CAN virtuel. Aucun adaptateur physique n’est nécessaire. Il faut Linux avec SocketCAN, le module noyau `vcan`, Git, Make, Python 3, iproute2, kmod et Docker Engine avec Compose. Le [guide d’installation](docs/OPERATIONS.md) couvre la compilation native et le dépannage des modules.
+
+**Terminal 1 — Démarrer la passerelle et écouter les messages**
+
+La commande `make check` utilise `sudo` pour créer une interface temporaire, y tester la transmission de trames, puis la supprimer.
 
 ```sh
 git clone https://github.com/moadabdou/CAN_MQTT_ROUTER.git
@@ -22,9 +26,11 @@ docker compose exec broker \
   -t 'can/#' -q 2 -v
 ```
 
-Wait for `can/gateway/status online`. The subscriber runs inside the broker container. The demo keeps port 1883 off the host and uses anonymous access on its private network.
+Attendez le message `can/gateway/status online` avant d’émettre. L’abonné s’exécute dans le conteneur du courtier. La démonstration autorise les connexions anonymes sur son réseau privé et n’expose pas le port 1883 sur l’hôte.
 
-**Terminal 2** — From the same checkout, replay the [five-frame trace](simulator/traces/demo.jsonl).
+**Terminal 2 — Rejouer la trace**
+
+Depuis le même répertoire, lancez la [trace de cinq trames](simulator/traces/demo.jsonl).
 
 ```sh
 docker compose --profile demo \
@@ -32,80 +38,83 @@ docker compose --profile demo \
   --trace simulator/traces/demo.jsonl
 ```
 
-You should see these messages among the five data records.
+Parmi les cinq messages du premier terminal, vous retrouverez ces deux lignes.
 
 ```text
 can/100/data {"id":"100","extended":false,"dlc":2,"data":"1388"}
 can/001ABCDE/data {"id":"001ABCDE","extended":true,"dlc":8,"data":"00010203040506FF"}
 ```
 
-**Why 50 km/h?** The first frame carries `13 88`. The [vehicle DBC](simulator/dbc/vehicle.dbc) reads those bytes as the big-endian integer 5,000 and applies a scale of 0.01. The [consumer](simulator/consumer.py) knows the units. The C gateway preserves the bytes, so a different vehicle can use its own decoder.
+**D’où viennent les 50 km/h ?** La première trame contient les octets `13 88`. D’après le [fichier DBC du véhicule](simulator/dbc/vehicle.dbc), le [consommateur](simulator/consumer.py) lit l’octet de poids fort en premier, obtient l’entier 5 000, puis le multiplie par 0,01. La passerelle conserve les octets bruts. Pour changer de véhicule, on peut donc adapter le décodeur sans toucher au code C.
 
-For a minute of live traffic, run `make demo`. Press Ctrl+C in the subscriber terminal and run `make down` to remove the demo stack and its volumes.
+Pour générer une minute de trafic, lancez `make demo`. Pour terminer, appuyez sur Ctrl+C dans le terminal de l’abonné, puis exécutez `make down` pour supprimer les conteneurs de démonstration et leurs volumes.
 
-## Inside the gateway
+## Architecture de la passerelle
 
-![SocketCAN RX feeds a ring buffer. The main loop publishes to Mosquitto. Network callbacks update shared counters, which feed an asynchronous logger and the Prometheus exporter.](docs/assets/architecture.svg)
+![Le fil de réception alimente la file circulaire. Le fil principal publie vers Mosquitto. Le fil réseau met à jour les compteurs que consultent le journal et l’exportateur HTTP.](docs/assets/architecture-fr.svg)
 
-1. **Receive.** [SocketCAN](gateway/src/can_receiver.c) timestamps valid frames with a monotonic clock. Standard and extended IDs use three and eight uppercase hex digits. Classical CAN carries 0–8 bytes. RTR, error and invalid frames have separate counters.
-2. **Buffer.** The [ring buffer](gateway/src/buffer.c) holds 1,024 frames by default. The receiver can enqueue while MQTT is busy. A full queue rejects new arrivals unless priority admission is enabled.
-3. **Publish.** The [main loop](gateway/src/main.c) releases the queue lock before calling libmosquitto. It tracks up to 32 outstanding publications, including status. The network thread processes callbacks and retries failed connections with 1–30 s backoff.
-4. **Observe.** The [logger](gateway/src/logger.c) writes JSON snapshots once per second. The [HTTP exporter](gateway/src/metrics_http.c) serves Prometheus. Both read the same counters.
+1. **Réception.** Le [récepteur SocketCAN](gateway/src/can_receiver.c) horodate les trames valides avec une horloge monotone. Les identifiants standard et étendus occupent respectivement trois et huit chiffres hexadécimaux en majuscules. Le CAN classique transporte de 0 à 8 octets. Les requêtes distantes (RTR), les erreurs et les trames invalides ont des compteurs distincts.
+2. **Mise en file.** La [file circulaire](gateway/src/buffer.c) contient 1 024 places par défaut. La réception continue pendant les échanges MQTT. Quand la file est pleine, elle refuse les nouvelles trames, sauf si la politique de priorité autorise un remplacement.
+3. **Publication.** La [boucle principale](gateway/src/main.c) libère le verrou de la file avant d’appeler libmosquitto. Elle suit jusqu’à 32 publications simultanées, messages de statut compris. Le fil réseau traite les rappels et espace les tentatives de reconnexion de 1 à 30 secondes.
+4. **Supervision.** Le [journal asynchrone](gateway/src/logger.c) écrit un relevé JSON par seconde. L’[exportateur HTTP](gateway/src/metrics_http.c) fournit les mêmes compteurs à Prometheus.
 
-### What counts as delivered?
+### Quand une publication est-elle terminée ?
 
-The gateway publishes non-retained data on `can/{id}/data`. Numeric ID ranges select these defaults. The completion event ends the gateway latency measurement.
+La passerelle publie les données sur le sujet `can/{id}/data` sans activer la rétention. Par défaut, l’identifiant CAN détermine la qualité de service (QoS). La mesure de latence commence à la réception et s’arrête à l’événement indiqué ci-dessous.
 
-| CAN ID | Class | QoS | Completion event |
-| --- | --- | ---: | --- |
-| `000–0FF` | Critical | 2 | Client receives PUBCOMP |
-| `100–3FF` | Important | 1 | Client receives PUBACK |
-| Above `3FF` | Normal | 0 | Local send finishes |
+| Classe et ID CAN | QoS | Fin de la mesure |
+| --- | ---: | --- |
+| Critique · `000–0FF` | 2 | Réception de PUBCOMP |
+| Importante · `100–3FF` | 1 | Réception de PUBACK |
+| Normale · au-delà de `3FF` | 0 | Fin de l’envoi local |
 
-A broker acknowledgement cannot tell you when a subscriber acted on a message. QoS 1 may duplicate messages. Different handshakes can change the order seen by a subscriber.
+Un acquittement du courtier ne précise pas quand l’abonné a traité la mesure. Le niveau QoS 1 peut produire des doublons. Les différents échanges d’acquittements peuvent aussi modifier l’ordre de réception chez l’abonné.
 
-Only `can/gateway/status` is retained. A newly connected client sees the last status. The broker publishes the gateway’s `offline` Last Will on unexpected disconnect. On graceful exit the gateway tries to drain pending work and confirm `offline` within a shared five-second budget. The queue lives in RAM.
+Seul le sujet `can/gateway/status` conserve le dernier statut pour les nouveaux abonnés. Si la connexion est rompue brutalement, le courtier publie le testament MQTT `offline`. Lors d’un arrêt normal, la passerelle dispose par défaut de cinq secondes au total pour vider la file et confirmer le statut `offline`. La file réside en mémoire vive.
 
-## What survives an outage?
+## Que reste-t-il après une panne ?
 
-In the [paused-broker test](tests/integration/test_gateway.py), 200 frames arrive while the broker cannot acknowledge them. We deliberately shrink the FIFO to eight slots.
+Dans le [test de suspension du courtier](tests/integration/test_gateway.py), 200 trames arrivent alors que le courtier ne peut plus envoyer d’acquittements. Pour observer la saturation, le test réduit la file à huit places.
 
-| While paused | After recovery |
+| Pendant la suspension | Après la reprise |
 | --- | --- |
-| 32 in flight + 8 queued + 160 rejected | 40 completed + 160 rejected |
-| 0 completed | 0 pending |
+| 32 publications en cours et 8 trames en file | 40 publications terminées |
+| 160 trames refusées | 160 trames perdues |
+| 0 publication terminée | 0 trame en attente |
 
-The subscriber receives the first 40 sequence numbers after the broker resumes. Increasing QoS cannot restore the other 160. The [accounting invariant](docs/adr/001-concurrency-and-accounting.md) makes the loss visible even before recovery.
+À la reprise, l’abonné reçoit les 40 premiers numéros de séquence. Augmenter la QoS ne permet pas de récupérer les 160 trames refusées. L’[égalité de conservation](docs/adr/001-concurrency-and-accounting.md) permet de repérer ces pertes dès la suspension.
 
 ```text
 received = completed + dropped
-         + queued + local_pending
-         + data_inflight
+         + queue + local_pending
+         + inflight
 ```
 
-A frame lost in the kernel never enters this equation. Compare the injected count with `received` and inspect `kernel_dropped`. A rising `log_dropped` counter means the logging path discarded records.
+Ces noms correspondent aux champs du journal JSON. Une trame perdue dans le noyau n’entre jamais dans `received`. Comparez ce compteur au nombre de trames injectées et consultez `kernel_dropped`. Si `log_dropped` augmente, c’est le journal qui a écarté des enregistrements.
 
-### Give alarms a place in a full queue
+### Comment protéger une alarme lorsque la file est pleine ?
 
-![Priority example. Critical payload 04 evicts normal payload 01. Survivors 02 and 03 stay in order. Normal arrival 05 is rejected.](docs/assets/priority.gif)
+![La trame critique 04 évince la trame normale 01. Les trames 02 et 03 gardent leur ordre. La nouvelle trame normale 05 est refusée.](docs/assets/priority-fr.gif)
 
-Run `OVERFLOW_POLICY=priority make up` to enable [priority admission](tests/integration/test_priority.py). A higher-class arrival evicts the oldest frame in the lowest eligible class and joins the tail. Equal or lower classes cannot displace a queued frame. The numbers in the animation are payload sequence values.
+Lancez `OVERFLOW_POLICY=priority make up` pour activer l’[admission prioritaire](tests/integration/test_priority.py). Les numéros de l’animation représentent les valeurs de séquence contenues dans les trames.
 
-This changes **which** frames survive. Sending order stays FIFO among survivors. The scan and shift cost grows with queue size on a full queue. Use `priority_evicted` to separate evictions from other FIFO losses.
+La passerelle cherche la classe la moins prioritaire présente dans la file. Si la nouvelle trame est strictement plus prioritaire, elle évince la plus ancienne de cette classe et prend place en fin de file. Sinon, la passerelle refuse la nouvelle arrivée.
 
-## Where the queue fills
+Cette politique détermine **quelles trames sont conservées**. Les autres gardent leur ordre d’arrivée (FIFO). Plus la file pleine est grande, plus la recherche et le décalage des trames peuvent prendre de temps. Le compteur `priority_evicted` distingue les évictions des autres pertes en file.
 
-The subscriber test recovered **10,000 distinct sequences at 1,000 frames/s**. Across [nine CPU and memory profiles](docs/validation/2026-12-10-v2.md), the gateway completed all 90,000 publications. The busiest queue held 14 frames.
+## Saturation de la file
 
-A separate sweep pushed the gateway toward saturation **without an application subscriber**. Here are the four highest rates from 27 short runs.
+Lors du test de livraison, l’abonné a reçu **10 000 numéros de séquence distincts à 1 000 trames/s**. Dans une campagne séparée couvrant [neuf combinaisons de quotas CPU et mémoire](docs/validation/2026-12-10-v2.md), la passerelle a terminé les 90 000 publications. La file a occupé au maximum 14 places.
 
-![At 80,000 frames/s there were no drops. At 100,000 the queue filled. Median completions levelled off near 97,000/s at higher rates.](docs/assets/load.svg)
+Pour trouver la limite du banc, nous avons ensuite réalisé 27 essais courts **sans abonné applicatif**. Le graphique présente les quatre débits les plus élevés.
 
-All three 80,000-frame/s trials completed without loss. At 100,000 frames/s the FIFO reached 1,024 slots and rejected 0.79–2.05% of arrivals. At 200,000 it rejected more than half. The graph includes completions during drain, so it can overstate sustained throughput.
+![Aucune perte à 80 000 trames par seconde. La file se remplit à 100 000. Aux débits supérieurs, le nombre médian de publications terminées se stabilise autour de 97 000 par seconde.](docs/assets/load-fr.svg)
 
-These measurements describe Linux virtual CAN on an x86-64 host. Physical arbitration, electrical faults and hard deadlines remain untested. [Inspect the data, reproduce the tables or rerun the sweep](docs/paper/README.md).
+Les trois essais à 80 000 trames/s se sont déroulés sans perte. À 100 000 trames/s, la file a atteint ses 1 024 places et rejeté entre 0,79 et 2,05 % des arrivées. À 200 000 trames/s, elle en a rejeté plus de la moitié. Le calcul inclut les publications terminées après la fin de l’injection, ce qui peut surestimer le débit soutenu.
 
-## Watch the gateway recover
+Ces résultats décrivent un bus CAN virtuel sous Linux sur un hôte x86-64. L’arbitrage sur bus physique, les défauts électriques et le respect d’échéances strictes restent à vérifier. [Consulter les données et reproduire les mesures](docs/paper/README.md).
+
+## Observer la reprise dans Grafana
 
 ```sh
 make monitor-up
@@ -114,36 +123,36 @@ make simulator-run \
   SIMULATOR_RATE=1000
 ```
 
-Open [Grafana](http://localhost:13000) for **Overview** and **Resilience**, or [Prometheus](http://localhost:19090) to inspect the underlying metrics. Both ports bind to localhost.
+Ouvrez les tableaux de bord **Overview** et **Resilience** dans [Grafana](http://localhost:13000), ou consultez les métriques dans [Prometheus](http://localhost:19090). Les deux services sont accessibles uniquement depuis la machine locale.
 
-[![Grafana after broker recovery. The gateway is online, queue depth has fallen and loss from the outage remains visible.](docs/assets/grafana-overview-recovered.png)](docs/assets/grafana-overview-recovered.png)
+[![Grafana après la reconnexion. La passerelle est en ligne, la file s’est vidée et les pertes de la panne restent visibles.](docs/assets/grafana-overview-recovered.png)](docs/assets/grafana-overview-recovered.png)
 
-[View the outage dashboard](docs/assets/grafana-resilience-outage.png) · [Read the monitoring test](scripts/test-monitoring.sh)
+[Voir la capture pendant la panne](docs/assets/grafana-resilience-outage.png) · [Consulter le test de supervision](scripts/test-monitoring.sh)
 
-**Why does an online gateway show 52.2% loss?** This capture comes from an isolated broker outage test. The queue drained after reconnection. The dashboard still includes frames discarded during the outage.
+**Pourquoi une passerelle en ligne affiche-t-elle 52,2 % de pertes ?** Cette capture provient d’un test isolé au cours duquel le courtier a été arrêté. La file s’est vidée après la reconnexion, mais le calcul du taux de perte inclut toujours les trames écartées pendant la panne.
 
-Run `make simulator-stop` to stop traffic early and `make monitor-down` to remove the stack. The default `make simulator-run` lasts ten minutes. `make simulator-kill` sends SIGKILL to the simulator only.
+Sans paramètres, `make simulator-run` génère dix minutes de trafic. Utilisez `make simulator-stop` pour interrompre la simulation proprement ou `make simulator-kill` pour envoyer SIGKILL au seul simulateur. La commande `make monitor-down` supprime les services et leurs volumes.
 
-## Verify or extend it
+## Tester et faire évoluer le projet
 
-| Goal | Start here |
+| Objectif | Commandes et documentation |
 | --- | --- |
-| Change buffer size, QoS or client ID | [Configuration and troubleshooting](docs/OPERATIONS.md#runtime-configuration) |
-| Test native code, Compose and monitoring | [Development setup](docs/CONTRIBUTING.md) · `make test` |
-| Check broker failures and nominal load | `make resilience` · `make benchmark` · [Native baseline](docs/validation/2026-12-10-native.md) |
-| Test the production image under limits | `make container-test` · `make resource-profiles` |
-| Trace requirements to tests | [Specification](docs/CAN_MQTT_Exigences_et_Conception_v2.pdf) · [Validation map](docs/VALIDATION.md) · [Acceptance](docs/ACCEPTANCE.md) |
-| Explore design decisions | [Concurrency](docs/adr/001-concurrency-and-accounting.md) · [Isolation](docs/adr/002-container-network-and-dependencies.md) · [Delivery](docs/adr/003-mqtt-delivery-and-shutdown.md) |
-| Follow development | [Plan](docs/DEVELOPMENT_PLAN.md) · [Log](docs/DEVELOPMENT_LOG.md) · [Handoff](docs/progress/STATE.md) |
+| Régler la capacité, la QoS ou l’identifiant MQTT | [Configuration et dépannage](docs/OPERATIONS.md#runtime-configuration) |
+| Tester le code natif, Compose et la supervision | [Préparation de l’environnement](docs/CONTRIBUTING.md) · `make test` |
+| Vérifier la reprise et la charge nominale | `make resilience` · `make benchmark` · [Mesures natives](docs/validation/2026-12-10-native.md) |
+| Limiter les ressources du conteneur | `make container-test` · `make resource-profiles` |
+| Relier chaque exigence à ses tests | [Cahier des charges](docs/CAN_MQTT_Exigences_et_Conception_v2.pdf) · [Validation](docs/VALIDATION.md) · [Bilan](docs/ACCEPTANCE.md) |
+| Comprendre les choix d’architecture | [Concurrence](docs/adr/001-concurrency-and-accounting.md) · [Isolation](docs/adr/002-container-network-and-dependencies.md) · [Livraison MQTT](docs/adr/003-mqtt-delivery-and-shutdown.md) |
+| Suivre le développement | [Plan](docs/DEVELOPMENT_PLAN.md) · [Journal](docs/DEVELOPMENT_LOG.md) · [État du projet](docs/progress/STATE.md) |
 
 ---
 
-<img src="docs/assets/institutions.png" width="260" alt="Université Abdelmalek Essaâdi and ENSA Al Hoceïma">
+<img src="docs/assets/institutions.png" width="260" alt="Université Abdelmalek Essaâdi et ENSA Al Hoceïma">
 
 **Équipe 06 · ENSA Al Hoceïma · Université Abdelmalek Essaâdi**
 
 **Ayoub EL HILALI** · **Ibrahim El Bouabdellaoui** · **Moad El Abdellaoui**
 
-Systèmes embarqués et temps réel, GI-GL S5, 2026–2027. Supervised by **Prof. Nabil Kannouf**.
+Systèmes embarqués et temps réel, GI-GL S5, 2026–2027. Sous la direction du **Pr Nabil Kannouf**.
 
-[Scientific paper in French](docs/paper/router.pdf) · [LaTeX source](docs/paper/router.tex) · [Experiments](docs/paper/)
+[Article scientifique](docs/paper/router.pdf) · [Source LaTeX](docs/paper/router.tex) · [Données expérimentales](docs/paper/)

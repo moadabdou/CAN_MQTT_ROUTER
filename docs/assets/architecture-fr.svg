@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 442" role="img" aria-labelledby="t d">
+<title id="t">Architecture de la passerelle</title>
+<desc id="d">La réception alimente la file. La boucle principale publie les messages et le fil réseau enregistre leur fin. Le journal et Prometheus lisent les mêmes compteurs.</desc>
+<defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#11746e"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#102a40;font-size:22px;font-weight:700;text-anchor:middle}
+.sub{font-size:18px;font-weight:400;fill:#3a566c}.tag{font-size:16px;letter-spacing:2px;fill:#116964}
+.edge{stroke:#11746e;fill:none;stroke-width:2.6;marker-end:url(#arr)}
+</style>
+</defs>
+<rect width="1100" height="442" rx="16" fill="#f2f7fb"/>
+<rect x="196" y="26" width="692" height="274" rx="20" stroke="#77acac" stroke-dasharray="7 5" stroke-width="2" fill="#e0f3ef"/>
+<text x="542" y="60" class="tag">PASSERELLE   /   C11 + POSIX</text>
+<g fill="#fff" stroke="#b1c4d0" stroke-width="1.6">
+<rect x="22" y="92" width="143" height="82" rx="10"/><rect x="220" y="92" width="166" height="82" rx="10"/>
+<rect x="431" y="92" width="174" height="82" rx="10"/><rect x="650" y="92" width="213" height="82" rx="10"/>
+<rect x="921" y="92" width="157" height="82" rx="10"/>
+<rect x="650" y="210" width="213" height="66" rx="10"/><rect x="220" y="210" width="385" height="66" rx="10"/>
+<rect x="36" y="341" width="315" height="74" rx="10"/><rect x="406" y="341" width="300" height="74" rx="10"/><rect x="761" y="341" width="303" height="74" rx="10"/>
+</g>
+<path class="edge" d="M165 133H218"/><path class="edge" d="M386 133H429"/><path class="edge" d="M605 133H648"/>
+<path class="edge" d="M863 133H919"/><path class="edge" d="M1000 174V243H865"/>
+<path class="edge" d="M650 243H607"/><path class="edge" d="M518 174V208"/>
+<path class="edge" d="M291 276V318H194V339"/><path class="edge" d="M556 276V339"/><path class="edge" d="M706 378H759"/>
+<text x="94" y="125">vcan0</text><text x="94" y="152" class="sub">CAN_RAW</text>
+<text x="303" y="125">Réception</text><text x="303" y="152" class="sub">horodatage</text>
+<text x="518" y="125">File circulaire</text><text x="518" y="152" class="sub">1 024 trames</text>
+<text x="756" y="125">Fil principal</text><text x="756" y="152" class="sub">publication et suivi</text>
+<text x="1000" y="125">Mosquitto</text><text x="1000" y="152" class="sub">courtier MQTT</text>
+<text x="756" y="237">Fil réseau</text><text x="756" y="260" class="sub">rappels et reprise</text>
+<text x="412" y="237">Compteurs partagés</text><text x="412" y="260" class="sub">lecture sous le verrou de la file</text>
+<text x="193" y="372">Journal asynchrone</text><text x="193" y="398" class="sub">JSON Lines → stdout</text>
+<text x="556" y="372">Exportateur HTTP</text><text x="556" y="398" class="sub">/metrics</text>
+<text x="912" y="372">Prometheus + Grafana</text><text x="912" y="398" class="sub">collecte et visualisation</text>
+</svg>
