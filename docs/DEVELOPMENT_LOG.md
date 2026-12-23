@@ -369,3 +369,21 @@
   remain running. Compose resolution, Make dry runs and whitespace checks pass.
 - Updated README and operations. Requirements: EF-10/11 (operator controls).
   Required Ubuntu PR checks remain pending before merge.
+
+## 2026-12-23 — Project 06 report and executable README
+
+The course collection, available after the v2 handoff, identifies mini-project
+06 on p. 11 and the ten-page report outline in Annex B. Added the
+[French paper](paper/router.pdf), [source and evidence](paper/README.md)
+and a guided replay, illustrated architecture, admission example and saturation
+chart. The three work areas follow the project specification. The only named
+student contributor available in Git is Moad Abdellaoui.
+
+Replayed all five trace messages in a separate Compose project. Ran 27
+subscriber-free virtual CAN stress trials using the validated runtime binary.
+All three 80k/s trials were lossless. The three 100k/s trials filled the FIFO.
+The paper separates these from the December 10 subscriber and resource tests.
+Checked final counters and table calculations with the analysis script, built
+the ten-page PDF twice, inspected rendered pages, and reviewed local GitHub-style
+README layouts at 390 and 960 px. No gateway behavior changed. Revert the
+documentation commit to restore the preceding guide.

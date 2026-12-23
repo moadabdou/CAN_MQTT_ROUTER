@@ -1,0 +1,48 @@
+# Passerelle CAN vers MQTT sous Linux
+
+[Read the ten-page paper in French](router.pdf) · [LaTeX source](router.tex) · [Project guide](../../README.md)
+
+The article follows the ENSAH mini-project 06 report outline. Its diagrams are vector TikZ drawings. The bibliography and code excerpts are embedded in the source. The course handouts are cited by title and page.
+
+## Build the paper
+
+From the repository root, use a TeX Live installation with pdfLaTeX, TeX Gyre, Palatino, TikZ, listings, microtype, fancyhdr and booktabs. Run twice for bookmarks. The build stays in the ignored build directory.
+
+```sh
+mkdir -p build-paper
+pdflatex -halt-on-error -output-directory=build-paper docs/paper/router.tex
+pdflatex -halt-on-error -output-directory=build-paper docs/paper/router.tex
+pdfinfo build-paper/router.pdf | grep Pages
+```
+
+## Audit the measurements
+
+Run `python3 docs/paper/analyze.py` with the standard library. It checks final accounting and reproduces the statistics for Tables 2–4 and Figure 3.
+
+| Data | Origin | What is measured |
+| --- | --- | --- |
+| [profiles.json](profiles.json) | [December 10 resource matrix](../validation/2026-12-10-v2.md) | One 10,000-frame run per CPU/RAM pair, subscriber connected |
+| [faults.json](faults.json) | Selected final JSON records from the same deployment suite, keyed by test name | Five faults or overload cases and one subscriber-verified baseline |
+| [sweep.jsonl](sweep.jsonl) · [high.jsonl](high.jsonl) | December 23 virtual CAN sweep, in execution order | 18 lower-rate and 9 higher-rate runs without a subscriber |
+
+The December 23 experiment used the default gateway settings at [562ed2c](https://github.com/moadabdou/CAN_MQTT_ROUTER/tree/562ed2ce71669627ccc8c57a3b22618ac2b4b7bf). The runtime executable matched the [validated binary](../validation/2026-12-10-v2.md) by SHA-256. The generator uses Python CAN_RAW sockets in the simulator image. Frames carry a four-byte big-endian sequence. The two blocks use independent seeded shuffles. A fresh gateway connects to the same broker within each block. The gateway waits one second after injection before the stop request. No application subscriber verifies payloads during the sweep.
+
+Useful rate is final completions divided by elapsed injection time. It includes completions during drain. Loss is calculated per run from counts. Table 3 reports the median of three rates, the range of loss percentages, the highest queue peak and the median of three QoS 2 means. The occupancy check weights class means by completed counts. The initial and final transients limit its accuracy. These short trials cannot establish a sustainable hardware limit.
+
+## Repeat the tests
+
+Use a Linux machine with vcan, Python 3 and Docker Compose. Run from the repository root with default gateway settings. The image override gives the isolated test projects access to the locally built images. The scripts create and remove their own Compose projects. Keep fresh measurements separate from the archived files.
+
+```sh
+make check
+make resource-profiles
+mkdir -p build-paper
+(
+  export COMPOSE_FILE=compose.yaml:docs/paper/images.yaml
+  docker compose --profile demo build can-bus gateway simulator
+  python3 docs/paper/sweep.py > build-paper/sweep.jsonl
+  python3 docs/paper/sweep.py --high > build-paper/high.jsonl
+)
+```
+
+The resource suite needs access to the Docker socket. See the [operations guide](../OPERATIONS.md#deployed-faults-and-resource-profiles) for isolation, permissions and report locations. The [subscriber test](../../tests/integration/test_gateway.py) checks payload presence separately. QoS 0 completion only means local send.

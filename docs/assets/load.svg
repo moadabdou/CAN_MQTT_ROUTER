@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 370" role="img" aria-labelledby="title desc">
+<title id="title">Offered load and gateway completion rate</title>
+<desc id="desc">Three trials per rate on virtual CAN without subscribers. At 80 thousand frames per second, gateway loss is zero. At 200 thousand, more than half are dropped.</desc>
+<style>
+text{font:20px Arial,Helvetica,sans-serif;fill:#d5e7f5}
+.head{font-weight:bold;fill:white;font-size:27px}
+.num{font:bold 21px monospace;fill:#65e3cf}
+.sub{fill:#a3c1d7;font-size:18px}
+</style>
+<rect width="1100" height="370" rx="14" fill="#091929"/>
+<text x="40" y="49" class="head">Where the queue fills</text>
+<rect x="537" y="33" width="24" height="14" rx="3" fill="#39708b"/>
+<text x="572" y="47" class="sub">Offered frames/s</text>
+<rect x="777" y="33" width="24" height="14" rx="3" fill="#4ae2cf"/>
+<text x="812" y="47" class="sub">Median completions/s</text>
+<g fill="#39708b">
+<rect x="151" y="90" width="277.6" height="30" rx="5"/>
+<rect x="151" y="148" width="347" height="30" rx="5"/>
+<rect x="151" y="206" width="485.8" height="30" rx="5"/>
+<rect x="151" y="264" width="694" height="30" rx="5"/>
+</g>
+<g fill="#4ae2cf">
+<rect x="151" y="90" width="277.60" height="30" rx="5"/>
+<rect x="151" y="148" width="343.92" height="30" rx="5"/>
+<rect x="151" y="206" width="336.70" height="30" rx="5"/>
+<rect x="151" y="264" width="336.17" height="30" rx="5"/>
+</g>
+<g text-anchor="end">
+<text x="129" y="112">80,000</text><text x="129" y="170">100,000</text>
+<text x="129" y="228">140,000</text><text x="129" y="286">200,000</text>
+<text class="num" x="1038" y="112">79,999</text><text class="num" x="1038" y="170">99,111</text>
+<text class="num" x="1038" y="228">97,031</text><text class="num" x="1038" y="286">96,880</text>
+</g>
+<text x="40" y="341" class="sub">Virtual CAN   /   No subscriber   /   Three 4 s trials per rate   /   Final completions ÷ injection time</text>
+</svg>
