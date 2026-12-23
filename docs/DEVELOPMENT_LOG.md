@@ -376,8 +376,9 @@ The course collection, available after the v2 handoff, identifies mini-project
 06 on p. 11 and the ten-page report outline in Annex B. Added the
 [French paper](paper/router.pdf), [source and evidence](paper/README.md)
 and a guided replay, illustrated architecture, admission example and saturation
-chart. The three work areas follow the project specification. The only named
-student contributor available in Git is Moad Abdellaoui.
+chart. The three work areas follow the project specification. The live Google
+Slides cover credits Ayoub EL HILALI, Ibrahim El Bouabdellaoui and Moad El
+Abdellaoui. The earlier local exports use numbered speaker roles.
 
 Replayed all five trace messages in a separate Compose project. Ran 27
 subscriber-free virtual CAN stress trials using the validated runtime binary.

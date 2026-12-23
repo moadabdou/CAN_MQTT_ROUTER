@@ -138,6 +138,8 @@ Run `make simulator-stop` to stop traffic early and `make monitor-down` to remov
 
 **Équipe 06 · ENSA Al Hoceïma · Université Abdelmalek Essaâdi**
 
-Systèmes embarqués et temps réel, GI-GL S5, 2026–2027. Supervised by **Prof. Nabil Kannouf**. Repository contributor **Moad Abdellaoui**.
+**Ayoub EL HILALI** · **Ibrahim El Bouabdellaoui** · **Moad El Abdellaoui**
+
+Systèmes embarqués et temps réel, GI-GL S5, 2026–2027. Supervised by **Prof. Nabil Kannouf**.
 
 [Scientific paper in French](docs/paper/router.pdf) · [LaTeX source](docs/paper/router.tex) · [Experiments](docs/paper/)
