@@ -103,7 +103,9 @@ A separate sweep pushed the gateway toward saturation **without an application s
 
 ![At 80,000 frames/s there were no drops. At 100,000 the queue filled. Median completions levelled off near 97,000/s at higher rates.](docs/assets/load.svg)
 
-All three 80,000-frame/s trials completed without loss. At 100,000 frames/s the FIFO reached 1,024 slots and rejected 0.79–2.05% of arrivals. At 200,000 it rejected more than half. The graph includes completions during drain, so it can overstate sustained throughput.
+In the initial sweep, all three 80,000-frame/s trials completed without loss. At 100,000 frames/s the FIFO reached 1,024 slots and rejected 0.79–2.05% of arrivals. At 200,000 it rejected more than half. The graph includes completions during drain, so it can overstate sustained throughput.
+
+**Did the result hold up?** We ran [15 additional trials](docs/paper/boundary.jsonl) between 80,000 and 100,000 frames/s. Across both campaigns, five of six trials at 80,000 frames/s were loss-free. The sixth lost 2.48%. All six trials at 100,000 frames/s lost frames, ranging from 0.79% to 11.29%. [Figure 3 in the paper](docs/paper/router.pdf) shows the individual follow-up trials.
 
 These measurements describe Linux virtual CAN on an x86-64 host. Physical arbitration, electrical faults and hard deadlines remain untested. [Inspect the data, reproduce the tables or rerun the sweep](docs/paper/README.md).
 

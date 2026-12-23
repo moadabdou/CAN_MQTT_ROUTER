@@ -417,3 +417,12 @@ three shuffled rounds using the same gateway binary. All 15 final accounting
 checks passed. One of the three new 80k/s runs dropped 7,939 frames. Archived
 all runs, including the zero-loss 90k/s observation. The two campaigns must be
 distinguished when interpreting the original rate plot.
+
+### Scientific revision
+
+Revised both abstracts, Figure 3, discussion and the French and English
+READMEs to distinguish the initial 27 trials from the 15 follow-up runs.
+Added related work on information age and end-to-end MQTT latency, a
+queue recovery estimate and links to all twelve references. Rebuilt with
+pdfLaTeX twice, inspected all ten pages, verified black text and internal
+links, and ran the analysis script on all archived observations.

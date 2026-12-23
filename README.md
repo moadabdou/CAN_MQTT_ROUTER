@@ -110,7 +110,9 @@ Pour trouver la limite du banc, nous avons ensuite réalisé 27 essais courts **
 
 ![Aucune perte à 80 000 trames par seconde. La file se remplit à 100 000. Aux débits supérieurs, le nombre médian de publications terminées se stabilise autour de 97 000 par seconde.](docs/assets/load-fr.svg)
 
-Les trois essais à 80 000 trames/s se sont déroulés sans perte. À 100 000 trames/s, la file a atteint ses 1 024 places et rejeté entre 0,79 et 2,05 % des arrivées. À 200 000 trames/s, elle en a rejeté plus de la moitié. Le calcul inclut les publications terminées après la fin de l’injection, ce qui peut surestimer le débit soutenu.
+Dans cette première campagne, les trois essais à 80 000 trames/s se sont déroulés sans perte. À 100 000 trames/s, la file a atteint ses 1 024 places et rejeté entre 0,79 et 2,05 % des arrivées. À 200 000 trames/s, elle en a rejeté plus de la moitié. Le calcul inclut les publications terminées après la fin de l’injection, ce qui peut surestimer le débit soutenu.
+
+**Le résultat est-il reproductible ?** Nous avons réalisé [15 essais supplémentaires](docs/paper/boundary.jsonl) entre 80 000 et 100 000 trames/s. Sur les deux campagnes, cinq des six essais à 80 000 trames/s se sont déroulés sans perte. Le sixième a perdu 2,48 % des trames. À 100 000 trames/s, les six essais ont perdu entre 0,79 et 11,29 % des trames. La [figure 3 de l’article](docs/paper/router.pdf) présente les résultats par essai.
 
 Ces résultats décrivent un bus CAN virtuel sous Linux sur un hôte x86-64. L’arbitrage sur bus physique, les défauts électriques et le respect d’échéances strictes restent à vérifier. [Consulter les données et reproduire les mesures](docs/paper/README.md).
 
