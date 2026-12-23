@@ -136,6 +136,10 @@ Run `make simulator-stop` to stop traffic early and `make monitor-down` to remov
 | Explore design decisions | [Concurrency](docs/adr/001-concurrency-and-accounting.md) · [Isolation](docs/adr/002-container-network-and-dependencies.md) · [Delivery](docs/adr/003-mqtt-delivery-and-shutdown.md) |
 | Follow development | [Plan](docs/DEVELOPMENT_PLAN.md) · [Log](docs/DEVELOPMENT_LOG.md) · [Handoff](docs/progress/STATE.md) |
 
+---
+
+<img src="docs/assets/institutions.png" width="260" alt="Université Abdelmalek Essaâdi and ENSA Al Hoceïma">
+
 **Équipe 06 · ENSA Al Hoceïma · Université Abdelmalek Essaâdi**
 
 **Ayoub EL HILALI** · **Ibrahim El Bouabdellaoui** · **Moad El Abdellaoui**

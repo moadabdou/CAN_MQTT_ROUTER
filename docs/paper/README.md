@@ -2,7 +2,7 @@
 
 [Read the ten-page paper in French](router.pdf) · [LaTeX source](router.tex) · [Project guide](../../README.md)
 
-The article follows the ENSAH mini-project 06 report outline. Its diagrams are vector TikZ drawings. The bibliography and code excerpts are embedded in the source. The course handouts are cited by title and page.
+The article follows the ENSAH mini-project 06 report outline. Its diagrams are vector TikZ drawings. The bibliography and code excerpts are embedded in the source. The cover uses the original [university](../assets/uae.png) and [school](../assets/ensah.png) logos from the team’s presentation. Keep the assets directory alongside the paper directory. The course handouts are cited by title and page.
 
 ## Build the paper
 

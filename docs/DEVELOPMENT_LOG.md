@@ -388,3 +388,6 @@ Checked final counters and table calculations with the analysis script, built
 the ten-page PDF twice, inspected rendered pages, and reviewed local GitHub-style
 README layouts at 390 and 960 px. No gateway behavior changed. Revert the
 documentation commit to restore the preceding guide.
+
+The paper cover and README use the university and ENSAH logos embedded in
+the live presentation. Rechecked the ten-page PDF and both README layouts.
