@@ -391,3 +391,10 @@ documentation commit to restore the preceding guide.
 
 The paper cover and README use the university and ENSAH logos embedded in
 the live presentation. Rechecked the ten-page PDF and both README layouts.
+
+### Monochrome two-column edition
+
+Set the paper in Latin Modern with two-column text, full-width figures and
+tables, and matching French and English abstracts. The original presentation
+logo masks print in black. Verified ten A4 pages, no TeX box warnings and no
+colour in the rendered pages. The GitHub guide retains its colour graphics.
