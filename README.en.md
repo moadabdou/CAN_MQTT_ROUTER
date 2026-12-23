@@ -1,8 +1,10 @@
 # CAN → MQTT Router
 
-A C11 gateway for Linux that publishes classical CAN frames to MQTT. A ring buffer absorbs short outages. The gateway counts dropped frames.
+On the CAN bus, two bytes encode the vehicle’s speed, `13 88`. An MQTT subscriber can read those bytes on `can/100/data` and decode them as **50 km/h**. This C11 gateway for Linux connects the two systems and buffers traffic when the broker falls behind.
 
-[Installation](#installation) · [Documentation](#documentation) · [Paper in French](docs/paper/router.pdf) · [Français](README.md)
+The repository includes the gateway, a vehicle simulator, a Python decoder and two Grafana dashboards. The demo runs on a virtual bus without CAN hardware.
+
+[Installation](#installation) · [Monitoring](#monitoring) · [Messages](#mqtt-messages) · [Outages](#broker-outages) · [Diagnostics](#diagnostics) · [Performance](#performance) · [Paper in French](docs/paper/router.pdf) · [Français](README.md)
 
 ## Architecture
 
@@ -11,7 +13,11 @@ A C11 gateway for Linux that publishes classical CAN frames to MQTT. A ring buff
   <img src="docs/assets/architecture.svg" width="100%" alt="SocketCAN feeds a FIFO. The main loop publishes to Mosquitto. The network thread handles acknowledgements. Logging and monitoring share the same counters.">
 </picture>
 
-CAN reception continues while MQTT publishes. The defaults are **1,024 queued frames** and **32 outstanding publications**, including status. A separate thread handles acknowledgements and reconnection.
+1. **Receive.** The [SocketCAN receiver](gateway/src/can_receiver.c) reads classical CAN frames. It separates data from remote requests (RTR), errors and invalid frames. CAN FD is outside the scope of this implementation.
+2. **Buffer.** The receiver writes to a [ring buffer](gateway/src/buffer.c) with **1,024 slots** by default. The main thread takes a frame and releases the lock before calling MQTT, so reception can continue during a send.
+3. **Publish.** The [main loop](gateway/src/main.c) hands messages to libmosquitto with a limit of **32 outstanding publications**, including status. A network thread handles acknowledgements and reconnects.
+
+The [logger](gateway/src/logger.c) and [metrics server](gateway/src/metrics_http.c) run separately. A blocked terminal or slow HTTP client leaves the receiver free to read the bus.
 
 ## Installation
 
@@ -26,9 +32,9 @@ make up
 
 `make check` uses sudo to test a temporary interface and remove it. `make up` starts the virtual bus, Mosquitto and the gateway. The demo broker allows anonymous connections on the private network. Compose does not publish port 1883 on the host.
 
-## Usage
+### Replay five frames
 
-Subscribe inside the broker container.
+**Terminal 1.** Subscribe inside the broker container.
 
 ```sh
 docker compose exec broker \
@@ -36,7 +42,9 @@ docker compose exec broker \
   -t 'can/#' -q 2 -v
 ```
 
-Wait for `can/gateway/status online`. Replay the [five-frame trace](simulator/traces/demo.jsonl) in another terminal.
+Wait for `can/gateway/status online`.
+
+**Terminal 2.** From the same directory, replay the [five-frame trace](simulator/traces/demo.jsonl).
 
 ```sh
 docker compose --profile demo \
@@ -44,19 +52,64 @@ docker compose --profile demo \
   --trace simulator/traces/demo.jsonl
 ```
 
-One of the five messages should match this line.
+The first and last data messages illustrate standard and extended IDs.
 
 ```text
 can/100/data {"id":"100","extended":false,"dlc":2,"data":"1388"}
+can/001ABCDE/data {"id":"001ABCDE","extended":true,"dlc":8,"data":"00010203040506FF"}
 ```
 
-For a minute of live traffic, run `make demo`. When finished, press Ctrl+C in the subscriber terminal and run `make down` to remove the demo containers and volumes.
+Run `make demo` for a minute of live traffic. Press Ctrl+C in the subscriber terminal. Continue with Grafana below or run `make down` to remove the demo and its volumes.
 
-## Message format
+## Monitoring
 
-Each frame produces a message on `can/{id}/data`. Standard IDs use three hexadecimal digits and extended IDs use eight. The `dlc` field gives the payload length in bytes, from 0 to 8.
+Start the monitoring stack and send 30,000 frames over roughly 30 seconds.
 
-In the example, the [consumer](simulator/consumer.py) reads `13 88` as the big-endian integer 5,000. Applying the 0.01 scale from the [vehicle DBC](simulator/dbc/vehicle.dbc) gives **50 km/h**. The gateway forwards the raw bytes so subscribers can choose their own decoders.
+```sh
+make monitor-up
+make simulator-run \
+  SIMULATOR_COUNT=30000 \
+  SIMULATOR_RATE=1000
+```
+
+In [Grafana](http://localhost:13000), open **Overview**. Start with throughput by QoS and then look at queue occupancy. When the broker keeps up with the bus, the queue stays close to zero. [Prometheus](http://localhost:19090) exposes the underlying time series. Both interfaces bind to localhost.
+
+### Reading the recovery graphs
+
+This capture comes from a separate run in which Mosquitto went offline. In **Queue occupancy** on the left, the queue rises to its limit and then drains as publication throughput picks up.
+
+![Grafana Overview after reconnection. The gateway is online, the queue is empty and cumulative loss is 52.2%.](docs/assets/grafana-overview-recovered.png)
+
+**Why does an ONLINE gateway show 52.2% loss?** Status describes the current connection. Loss covers the whole run. Of about 26,400 frames received, 12,600 completed publication. Reconnecting drains the queue, but frames rejected during the outage are already gone.
+
+<details>
+<summary>View the Resilience dashboard during the same outage</summary>
+
+![Grafana Resilience during the outage. The queue peaks at about 1,024 frames with zero observed kernel drops.](docs/assets/grafana-resilience-outage.png)
+
+The queue reaches its 1,024-frame capacity. **Observed kernel losses** stays at zero while **FIFO overflow and abandonment** rises. That places the observed loss inside the gateway. **CONSISTENT** means the counters account for every frame, including drops.
+
+</details>
+
+With no overrides, `make simulator-run` generates ten minutes of traffic. Use `make simulator-stop` to stop early. Run `make monitor-down` to remove the monitoring stack, demo and volumes.
+
+## MQTT messages
+
+The gateway publishes each data frame on `can/{id}/data`. Standard IDs use three hexadecimal digits and extended IDs use eight. The `dlc` field gives the payload length in bytes, from 0 to 8.
+
+For frame `100`, the [consumer](simulator/consumer.py) reads `13 88` as the big-endian integer 5,000. Applying the 0.01 scale from the [vehicle DBC](simulator/dbc/vehicle.dbc) gives **50 km/h**. The gateway forwards the raw bytes so subscribers can choose their own decoders.
+
+| ID | Bytes | Meaning in the demo |
+| --- | --- | --- |
+| `100` | `13 88` | Speed of 50 km/h |
+| `200` | `09 C4` | Temperature of 25 °C |
+| `300` | `30 D4` | Battery voltage of 12.5 V |
+| `010` | `01` | Active alarm |
+| `001ABCDE` | `00 01 02 03 04 05 06 FF` | Extended frame with no DBC signal |
+
+### Priority and quality of service
+
+The [configuration](gateway/src/config.c) maps ID ranges to traffic classes. Each class selects an MQTT quality of service (QoS) level, which determines when the gateway counts a publication as complete.
 
 | Default class and ID | QoS | Latency measurement ends |
 | --- | ---: | --- |
@@ -68,7 +121,9 @@ Timing starts when the gateway reads the frame. It excludes subscriber processin
 
 ## Broker outages
 
-In this recording, five frames pass through before Mosquitto stops. The simulator sends twelve more during the outage. The queue holds eight frames for this test and rejects four. After reconnection, the completion count rises from 5 to 13.
+### Broker offline
+
+To make each frame easy to track, this run reduces the queue from 1,024 slots to eight. In this recording, five frames pass through before Mosquitto stops. The simulator sends twelve more during the outage. The queue rejects four. After reconnection, the completion count rises from 5 to 13.
 
 ![Terminal recording of the outage. The queue fills to eight frames and drains after reconnection. The drop count stays at four.](docs/assets/recovery.gif)
 
@@ -81,20 +136,56 @@ docker compose --profile demo build
 python3 scripts/demo-recovery.py
 ```
 
-A full queue rejects new arrivals by default. With `OVERFLOW_POLICY=priority make up`, an alarm can evict the oldest frame in the lowest priority class. Surviving frames keep their order.
+### Broker connected but unresponsive
 
-<details>
-<summary>Priority admission in a three-slot queue</summary>
+A [second test](tests/integration/test_gateway.py) pauses Mosquitto without closing the connection. The gateway keeps sending QoS 1 messages until all publication slots are occupied. Of 200 frames, **32 await acknowledgement, 8 remain queued and 160 are rejected**. When the broker resumes, the test checks that the subscriber receives the first 40 in order.
+
+### Choosing which frames to keep
+
+A full queue rejects new arrivals by default. With `OVERFLOW_POLICY=priority make up`, an alarm can evict the oldest frame in the lowest priority class. Surviving frames keep their order.
 
 ![Critical frame 04 evicts 01 and joins the queue behind 02 and 03. The next normal frame, 05, is rejected.](docs/assets/priority.gif)
 
 The numbers are payload sequence values. The [priority test](tests/integration/test_priority.py) checks that the subscriber receives 02, 03 and 04.
 
-</details>
-
 The queue lives in RAM. On graceful shutdown the gateway has five seconds by default to finish pending work and confirm `offline`. On unexpected disconnect, the broker publishes the `offline` Last Will.
 
+## Diagnostics
+
+Run `docker compose logs -f gateway` to follow the JSON counters emitted once per second. The gateway checks this equality for data frames in each snapshot.
+
+```text
+received = completed + dropped
+         + queue + local_pending
+         + inflight
+```
+
+In the recording, just before reconnection, **17 = 5 + 4 + 8 + 0 + 0**. Once the queue empties, **17 = 13 + 4 + 0 + 0 + 0**. The `local_pending` field tracks the frame between dequeue and handoff to libmosquitto. In the JSON log, `inflight` excludes status messages.
+
+- If `kernel_dropped` rises, the kernel reports loss before the gateway reads the frames. Compare the injected count with `received` as well.
+- If `fifo_dropped` rises, the queue filled up. The `priority_evicted` counter tells you how many frames gave up their slots.
+- If `log_dropped` rises, the logger lost records. Its 64-slot queue is independent of the CAN buffer.
+
+<details>
+<summary>Adjust gateway limits with Docker Compose</summary>
+
+- `BUFFER_CAPACITY=1024` — In-memory queue slots
+- `MAX_INFLIGHT=32` — Outstanding publications, from 1 to 32
+- `OVERFLOW_POLICY=drop-newest` — Reject new arrivals or evict with `priority`
+- `DRAIN_TIMEOUT_MS=5000` — Shutdown deadline in milliseconds
+
+At 1,000 frames/s, an empty 1,024-slot queue buys about one second if publication stops completely. To try a smaller queue with priority admission, run the following command.
+
+```sh
+BUFFER_CAPACITY=64 \
+  OVERFLOW_POLICY=priority make up
+```
+
+</details>
+
 ## Performance
+
+The first two tests check delivery and operation under resource limits. The last two show how much loss varies under heavy load.
 
 | Virtual CAN test | Result |
 | --- | --- |
@@ -105,18 +196,7 @@ The queue lives in RAM. On graceful shutdown the gateway has five seconds by def
 
 The [42 four-second trials without a subscriber](docs/paper/) ran on a shared x86-64 host. Sustained throughput on physical CAN remains unverified.
 
-## Monitoring
-
-```sh
-make monitor-up
-make simulator-run
-```
-
-Open [Grafana](http://localhost:13000) for throughput, latency and queue depth, or [Prometheus](http://localhost:19090) for the underlying metrics. Both services bind to localhost.
-
-[During the outage](docs/assets/grafana-resilience-outage.png) · [After reconnection](docs/assets/grafana-overview-recovered.png)
-
-The simulator runs for ten minutes by default. Use `make simulator-stop` to stop traffic early and `make monitor-down` to remove the services and volumes.
+The [nine profiles](docs/validation/2026-12-10-v2.md) pair 0.25, 0.5 or 1 CPU with 32, 64 or 128 MiB of memory. Mean QoS 2 latency ranges from 0.201 to 0.260 ms across profiles. These averages give no upper bound for an individual frame.
 
 ## Tests
 
@@ -125,6 +205,7 @@ After [setup](docs/CONTRIBUTING.md), run `make test` for the full suite or selec
 - `make resilience` — outages and reconnection
 - `make benchmark` — 10,000 frames at 1,000 frames/s
 - `make resource-profiles` — nine CPU and memory combinations
+- `make monitor-test` — Prometheus collection and Grafana checks in Chromium
 
 ## Documentation
 

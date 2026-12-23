@@ -440,3 +440,12 @@ cast retains the original timing. A second run reproduced all output and
 cleaned up its project. Both runs received 17 frames, completed 13 and
 rejected four with an eight-slot FIFO. Checked links, command syntax and
 local GitHub-style renderings at 360, 390, 768 and 960 px.
+
+## 2026-12-23 — Bilingual README walkthrough
+
+Expanded the French and English guides around the five-frame replay, real
+Grafana captures, broker outage recording and paused-broker integration test.
+Restored the priority animation inline and added a worked accounting example.
+Checked local links, heading anchors, shell syntax, GIF frames and replay data.
+Reviewed local GitHub-style renderings at 360, 390, 768 and 960 px. Replaced
+the settings table with a list to avoid horizontal scrolling on phones.
