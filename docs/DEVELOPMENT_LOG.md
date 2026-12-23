@@ -426,3 +426,17 @@ Added related work on information age and end-to-end MQTT latency, a
 queue recovery estimate and links to all twelve references. Rebuilt with
 pdfLaTeX twice, inspected all ten pages, verified black text and internal
 links, and ran the analysis script on all archived observations.
+
+### README readability and live outage demo
+
+Replaced the decorative banner with an architecture-first guide in French
+and English. Added narrow-screen diagrams and a compact test index. Kept
+the priority example expandable and replaced the original sweep chart with
+a table covering both campaigns.
+
+Recorded scripts/demo-recovery.py with asciinema on a private Compose bus
+and broker. The GIF loops from the final frame for static readers. The raw
+cast retains the original timing. A second run reproduced all output and
+cleaned up its project. Both runs received 17 frames, completed 13 and
+rejected four with an eight-slot FIFO. Checked links, command syntax and
+local GitHub-style renderings at 360, 390, 768 and 960 px.

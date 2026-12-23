@@ -1,32 +1,42 @@
 # CAN → MQTT Router
 
-[Français](README.md) · **English**
+A C11 gateway for Linux that publishes classical CAN frames to MQTT. A ring buffer absorbs short outages. The gateway counts dropped frames.
 
-![A speed sample travels from vcan0 through the gateway FIFO and Mosquitto to a subscriber that decodes 50 km/h.](docs/assets/route.gif)
+[Installation](#installation) · [Documentation](#documentation) · [Paper in French](docs/paper/router.pdf) · [Français](README.md)
 
-A Linux gateway that turns **classical CAN frames into MQTT messages**. It keeps reading while the broker is offline, holds a bounded backlog and counts every frame it has to discard.
+## Architecture
 
-[Run the demo](#replay-five-frames) · [Architecture](#inside-the-gateway) · [Measurements](#where-the-queue-fills) · [Paper (FR, 10 pages)](docs/paper/router.pdf) · [CI](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/workflows/ci.yml)
+<picture>
+  <source media="(max-width: 620px)" srcset="docs/assets/architecture-mobile.svg">
+  <img src="docs/assets/architecture.svg" width="100%" alt="SocketCAN feeds a FIFO. The main loop publishes to Mosquitto. The network thread handles acknowledgements. Logging and monitoring share the same counters.">
+</picture>
 
-## Replay five frames
+CAN reception continues while MQTT publishes. The defaults are **1,024 queued frames** and **32 outstanding publications**, including status. A separate thread handles acknowledgements and reconnection.
 
-Use Linux with SocketCAN, the `vcan` kernel module, Git, Make, Python 3, iproute2, kmod and Docker Engine with Compose. No CAN adapter is needed. The [setup guide](docs/OPERATIONS.md) covers native builds and missing modules.
+## Installation
 
-**Terminal 1** — Start the isolated stack and subscribe before sending traffic. The preflight uses sudo to create and remove a temporary interface.
+The demo requires Linux with SocketCAN, `vcan`, Git, Make, Python 3, iproute2, kmod and Docker Engine with Compose.
 
 ```sh
 git clone https://github.com/moadabdou/CAN_MQTT_ROUTER.git
 cd CAN_MQTT_ROUTER
 make check
 make up
+```
+
+`make check` uses sudo to test a temporary interface and remove it. `make up` starts the virtual bus, Mosquitto and the gateway. The demo broker allows anonymous connections on the private network. Compose does not publish port 1883 on the host.
+
+## Usage
+
+Subscribe inside the broker container.
+
+```sh
 docker compose exec broker \
   mosquitto_sub -h localhost \
   -t 'can/#' -q 2 -v
 ```
 
-Wait for `can/gateway/status online`. The subscriber runs inside the broker container. The demo keeps port 1883 off the host and uses anonymous access on its private network.
-
-**Terminal 2** — From the same checkout, replay the [five-frame trace](simulator/traces/demo.jsonl).
+Wait for `can/gateway/status online`. Replay the [five-frame trace](simulator/traces/demo.jsonl) in another terminal.
 
 ```sh
 docker compose --profile demo \
@@ -34,120 +44,99 @@ docker compose --profile demo \
   --trace simulator/traces/demo.jsonl
 ```
 
-You should see these messages among the five data records.
+One of the five messages should match this line.
 
 ```text
 can/100/data {"id":"100","extended":false,"dlc":2,"data":"1388"}
-can/001ABCDE/data {"id":"001ABCDE","extended":true,"dlc":8,"data":"00010203040506FF"}
 ```
 
-**Why 50 km/h?** The first frame carries `13 88`. The [vehicle DBC](simulator/dbc/vehicle.dbc) reads those bytes as the big-endian integer 5,000 and applies a scale of 0.01. The [consumer](simulator/consumer.py) knows the units. The C gateway preserves the bytes, so a different vehicle can use its own decoder.
+For a minute of live traffic, run `make demo`. When finished, press Ctrl+C in the subscriber terminal and run `make down` to remove the demo containers and volumes.
 
-For a minute of live traffic, run `make demo`. Press Ctrl+C in the subscriber terminal and run `make down` to remove the demo stack and its volumes.
+## Message format
 
-## Inside the gateway
+Each frame produces a message on `can/{id}/data`. Standard IDs use three hexadecimal digits and extended IDs use eight. The `dlc` field gives the payload length in bytes, from 0 to 8.
 
-![SocketCAN RX feeds a ring buffer. The main loop publishes to Mosquitto. Network callbacks update shared counters, which feed an asynchronous logger and the Prometheus exporter.](docs/assets/architecture.svg)
+In the example, the [consumer](simulator/consumer.py) reads `13 88` as the big-endian integer 5,000. Applying the 0.01 scale from the [vehicle DBC](simulator/dbc/vehicle.dbc) gives **50 km/h**. The gateway forwards the raw bytes so subscribers can choose their own decoders.
 
-1. **Receive.** [SocketCAN](gateway/src/can_receiver.c) timestamps valid frames with a monotonic clock. Standard and extended IDs use three and eight uppercase hex digits. Classical CAN carries 0–8 bytes. RTR, error and invalid frames have separate counters.
-2. **Buffer.** The [ring buffer](gateway/src/buffer.c) holds 1,024 frames by default. The receiver can enqueue while MQTT is busy. A full queue rejects new arrivals unless priority admission is enabled.
-3. **Publish.** The [main loop](gateway/src/main.c) releases the queue lock before calling libmosquitto. It tracks up to 32 outstanding publications, including status. The network thread processes callbacks and retries failed connections with 1–30 s backoff.
-4. **Observe.** The [logger](gateway/src/logger.c) writes JSON snapshots once per second. The [HTTP exporter](gateway/src/metrics_http.c) serves Prometheus. Both read the same counters.
+| Default class and ID | QoS | Latency measurement ends |
+| --- | ---: | --- |
+| Critical · `000–0FF` | 2 | PUBCOMP received |
+| Important · `100–3FF` | 1 | PUBACK received |
+| Normal · above `3FF` | 0 | Local send complete |
 
-### What counts as delivered?
+Timing starts when the gateway reads the frame. It excludes subscriber processing. QoS 1 allows duplicates. Only the last status on `can/gateway/status` is retained for new subscribers.
 
-The gateway publishes non-retained data on `can/{id}/data`. Numeric ID ranges select these defaults. The completion event ends the gateway latency measurement.
+## Broker outages
 
-| CAN ID | Class | QoS | Completion event |
-| --- | --- | ---: | --- |
-| `000–0FF` | Critical | 2 | Client receives PUBCOMP |
-| `100–3FF` | Important | 1 | Client receives PUBACK |
-| Above `3FF` | Normal | 0 | Local send finishes |
+In this recording, five frames pass through before Mosquitto stops. The simulator sends twelve more during the outage. The queue holds eight frames for this test and rejects four. After reconnection, the completion count rises from 5 to 13.
 
-A broker acknowledgement cannot tell you when a subscriber acted on a message. QoS 1 may duplicate messages. Different handshakes can change the order seen by a subscriber.
+![Terminal recording of the outage. The queue fills to eight frames and drains after reconnection. The drop count stays at four.](docs/assets/recovery.gif)
 
-Only `can/gateway/status` is retained. A newly connected client sees the last status. The broker publishes the gateway’s `offline` Last Will on unexpected disconnect. On graceful exit the gateway tries to drain pending work and confirm `offline` within a shared five-second budget. The queue lives in RAM.
+[Raw terminal recording](docs/assets/recovery.cast) · [Demo script](scripts/demo-recovery.py)
 
-## What survives an outage?
+Run from the repository root. The script creates and removes its own Compose project.
 
-In the [paused-broker test](tests/integration/test_gateway.py), 200 frames arrive while the broker cannot acknowledge them. We deliberately shrink the FIFO to eight slots.
+```sh
+docker compose --profile demo build
+python3 scripts/demo-recovery.py
+```
 
-| While paused | After recovery |
+A full queue rejects new arrivals by default. With `OVERFLOW_POLICY=priority make up`, an alarm can evict the oldest frame in the lowest priority class. Surviving frames keep their order.
+
+<details>
+<summary>Priority admission in a three-slot queue</summary>
+
+![Critical frame 04 evicts 01 and joins the queue behind 02 and 03. The next normal frame, 05, is rejected.](docs/assets/priority.gif)
+
+The numbers are payload sequence values. The [priority test](tests/integration/test_priority.py) checks that the subscriber receives 02, 03 and 04.
+
+</details>
+
+The queue lives in RAM. On graceful shutdown the gateway has five seconds by default to finish pending work and confirm `offline`. On unexpected disconnect, the broker publishes the `offline` Last Will.
+
+## Performance
+
+| Virtual CAN test | Result |
 | --- | --- |
-| 32 in flight + 8 queued + 160 rejected | 40 completed + 160 rejected |
-| 0 completed | 0 pending |
+| 1,000 frames/s with a subscriber | 10,000 distinct sequences received |
+| 9 CPU and memory profiles at 1,000 frames/s | 90,000 publications completed with zero drops |
+| 80,000 frames/s without a subscriber | 5 of 6 runs loss-free, 2.48% loss in one run |
+| 100,000 frames/s without a subscriber | 0.79–11.29% loss across 6 runs |
 
-The subscriber receives the first 40 sequence numbers after the broker resumes. Increasing QoS cannot restore the other 160. The [accounting invariant](docs/adr/001-concurrency-and-accounting.md) makes the loss visible even before recovery.
+The [42 four-second trials without a subscriber](docs/paper/) ran on a shared x86-64 host. Sustained throughput on physical CAN remains unverified.
 
-```text
-received = completed + dropped
-         + queue + local_pending
-         + inflight
-```
-
-A frame lost in the kernel never enters this equation. Compare the injected count with `received` and inspect `kernel_dropped`. A rising `log_dropped` counter means the logging path discarded records.
-
-### Give alarms a place in a full queue
-
-![Priority example. Critical payload 04 evicts normal payload 01. Survivors 02 and 03 stay in order. Normal arrival 05 is rejected.](docs/assets/priority.gif)
-
-Run `OVERFLOW_POLICY=priority make up` to enable [priority admission](tests/integration/test_priority.py). A higher-class arrival evicts the oldest frame in the lowest eligible class and joins the tail. Equal or lower classes cannot displace a queued frame. The numbers in the animation are payload sequence values.
-
-This changes **which** frames survive. Sending order stays FIFO among survivors. The scan and shift cost grows with queue size on a full queue. Use `priority_evicted` to separate evictions from other FIFO losses.
-
-## Where the queue fills
-
-The subscriber test recovered **10,000 distinct sequences at 1,000 frames/s**. Across [nine CPU and memory profiles](docs/validation/2026-12-10-v2.md), the gateway completed all 90,000 publications. The busiest queue held 14 frames.
-
-A separate sweep pushed the gateway toward saturation **without an application subscriber**. Here are the four highest rates from 27 short runs.
-
-![At 80,000 frames/s there were no drops. At 100,000 the queue filled. Median completions levelled off near 97,000/s at higher rates.](docs/assets/load.svg)
-
-In the initial sweep, all three 80,000-frame/s trials completed without loss. At 100,000 frames/s the FIFO reached 1,024 slots and rejected 0.79–2.05% of arrivals. At 200,000 it rejected more than half. The graph includes completions during drain, so it can overstate sustained throughput.
-
-**Did the result hold up?** We ran [15 additional trials](docs/paper/boundary.jsonl) between 80,000 and 100,000 frames/s. Across both campaigns, five of six trials at 80,000 frames/s were loss-free. The sixth lost 2.48%. All six trials at 100,000 frames/s lost frames, ranging from 0.79% to 11.29%. [Figure 3 in the paper](docs/paper/router.pdf) shows the individual follow-up trials.
-
-These measurements describe Linux virtual CAN on an x86-64 host. Physical arbitration, electrical faults and hard deadlines remain untested. [Inspect the data, reproduce the tables or rerun the sweep](docs/paper/README.md).
-
-## Watch the gateway recover
+## Monitoring
 
 ```sh
 make monitor-up
-make simulator-run \
-  SIMULATOR_COUNT=30000 \
-  SIMULATOR_RATE=1000
+make simulator-run
 ```
 
-Open [Grafana](http://localhost:13000) for **Overview** and **Resilience**, or [Prometheus](http://localhost:19090) to inspect the underlying metrics. Both ports bind to localhost.
+Open [Grafana](http://localhost:13000) for throughput, latency and queue depth, or [Prometheus](http://localhost:19090) for the underlying metrics. Both services bind to localhost.
 
-[![Grafana after broker recovery. The gateway is online, queue depth has fallen and loss from the outage remains visible.](docs/assets/grafana-overview-recovered.png)](docs/assets/grafana-overview-recovered.png)
+[During the outage](docs/assets/grafana-resilience-outage.png) · [After reconnection](docs/assets/grafana-overview-recovered.png)
 
-[View the outage dashboard](docs/assets/grafana-resilience-outage.png) · [Read the monitoring test](scripts/test-monitoring.sh)
+The simulator runs for ten minutes by default. Use `make simulator-stop` to stop traffic early and `make monitor-down` to remove the services and volumes.
 
-**Why does an online gateway show 52.2% loss?** This capture comes from an isolated broker outage test. The queue drained after reconnection. The dashboard still includes frames discarded during the outage.
+## Tests
 
-Run `make simulator-stop` to stop traffic early and `make monitor-down` to remove the stack. The default `make simulator-run` lasts ten minutes. `make simulator-kill` sends SIGKILL to the simulator only.
+After [setup](docs/CONTRIBUTING.md), run `make test` for the full suite or select a scenario.
 
-## Verify or extend it
+- `make resilience` — outages and reconnection
+- `make benchmark` — 10,000 frames at 1,000 frames/s
+- `make resource-profiles` — nine CPU and memory combinations
 
-| Goal | Start here |
-| --- | --- |
-| Change buffer size, QoS or client ID | [Configuration and troubleshooting](docs/OPERATIONS.md#runtime-configuration) |
-| Test native code, Compose and monitoring | [Development setup](docs/CONTRIBUTING.md) · `make test` |
-| Check broker failures and nominal load | `make resilience` · `make benchmark` · [Native baseline](docs/validation/2026-12-10-native.md) |
-| Test the production image under limits | `make container-test` · `make resource-profiles` |
-| Trace requirements to tests | [Specification](docs/CAN_MQTT_Exigences_et_Conception_v2.pdf) · [Validation map](docs/VALIDATION.md) · [Acceptance](docs/ACCEPTANCE.md) |
-| Explore design decisions | [Concurrency](docs/adr/001-concurrency-and-accounting.md) · [Isolation](docs/adr/002-container-network-and-dependencies.md) · [Delivery](docs/adr/003-mqtt-delivery-and-shutdown.md) |
-| Follow development | [Plan](docs/DEVELOPMENT_PLAN.md) · [Log](docs/DEVELOPMENT_LOG.md) · [Handoff](docs/progress/STATE.md) |
+## Documentation
 
----
+- [Configuration, native builds and troubleshooting](docs/OPERATIONS.md)
+- [Concurrency and accounting](docs/adr/001-concurrency-and-accounting.md) · [Network isolation](docs/adr/002-container-network-and-dependencies.md) · [MQTT delivery](docs/adr/003-mqtt-delivery-and-shutdown.md)
+- [Specification](docs/CAN_MQTT_Exigences_et_Conception_v2.pdf) · [Requirements and tests](docs/VALIDATION.md) · [Detailed results](docs/validation/2026-12-10-v2.md)
+- [Scientific paper](docs/paper/router.pdf) · [LaTeX source](docs/paper/router.tex) · [Continuous integration](https://github.com/moadabdou/CAN_MQTT_ROUTER/actions/workflows/ci.yml)
 
-<img src="docs/assets/institutions.png" width="260" alt="Université Abdelmalek Essaâdi and ENSA Al Hoceïma">
+## Team
 
-**Équipe 06 · ENSA Al Hoceïma · Université Abdelmalek Essaâdi**
+<img src="docs/assets/institutions.png" width="210" alt="Université Abdelmalek Essaâdi and ENSA Al Hoceïma">
 
-**Ayoub EL HILALI** · **Ibrahim El Bouabdellaoui** · **Moad El Abdellaoui**
-
-Systèmes embarqués et temps réel, GI-GL S5, 2026–2027. Supervised by **Prof. Nabil Kannouf**.
-
-[Scientific paper in French](docs/paper/router.pdf) · [LaTeX source](docs/paper/router.tex) · [Experiments](docs/paper/)
+**Ayoub EL HILALI, Ibrahim El Bouabdellaoui and Moad El Abdellaoui**<br>
+Embedded and Real-Time Systems, Project 06. Supervised by Prof. Nabil Kannouf.<br>
+ENSA Al Hoceïma · Université Abdelmalek Essaâdi · GI-GL S5 · 2026–2027

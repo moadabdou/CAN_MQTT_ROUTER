@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 338" role="img" aria-labelledby="t">
+<title id="t">Trajet d’une trame CAN</title>
+<defs>
+<marker id="a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 5 3 0 6Z" fill="#11746e"/></marker>
+<style>text{font: bold 21px Arial,Helvetica,sans-serif;fill:#102a40;text-anchor:middle}.sub{font-size:18px;font-weight:400;fill:#3a566c}</style>
+</defs>
+<rect width="460" height="338" fill="white" rx="5"/>
+<g fill="none" stroke="#11746e" stroke-width="2.5" marker-end="url(#a)">
+<path d="M203 57H255"/><path d="M349 94V130"/><path d="M257 169H205"/>
+<path d="M111 206V242"/><path d="M203 281H255"/>
+</g>
+<rect x="19" y="20" width="184" height="74" rx="5" fill="#fff" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="111" y="53">SocketCAN</text><text x="111" y="78" class="sub">vcan0</text>
+<rect x="257" y="20" width="184" height="74" rx="5" fill="#eef8f6" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="349" y="53">Réception</text><text x="349" y="78" class="sub">horodatage</text>
+<rect x="257" y="132" width="184" height="74" rx="5" fill="#eef8f6" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="349" y="165">File circulaire</text><text x="349" y="190" class="sub">1 024 trames</text>
+<rect x="19" y="132" width="184" height="74" rx="5" fill="#eef8f6" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="111" y="165">Publication</text><text x="111" y="190" class="sub">32 en cours</text>
+<rect x="19" y="244" width="184" height="74" rx="5" fill="#fff" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="111" y="277">Mosquitto</text><text x="111" y="302" class="sub">courtier MQTT</text>
+<rect x="257" y="244" width="184" height="74" rx="5" fill="#fff" stroke="#8aa7bc" stroke-width="1.5"/>
+<text x="349" y="277">Abonné</text><text x="349" y="302" class="sub">décodage DBC</text>
+</svg>

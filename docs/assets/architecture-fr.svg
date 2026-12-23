@@ -9,15 +9,15 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#102a40;font-size:22px;font-wei
 .edge{stroke:#11746e;fill:none;stroke-width:2.6;marker-end:url(#arr)}
 </style>
 </defs>
-<rect width="1100" height="442" rx="16" fill="#f2f7fb"/>
-<rect x="196" y="26" width="692" height="274" rx="20" stroke="#77acac" stroke-dasharray="7 5" stroke-width="2" fill="#e0f3ef"/>
+<rect width="1100" height="442" rx="5" fill="#ffffff"/>
+<rect x="196" y="26" width="692" height="274" rx="8" stroke="#77acac" stroke-dasharray="7 5" stroke-width="2" fill="#eef8f6"/>
 <text x="542" y="60" class="tag">PASSERELLE   /   C11 + POSIX</text>
-<g fill="#fff" stroke="#b1c4d0" stroke-width="1.6">
-<rect x="22" y="92" width="143" height="82" rx="10"/><rect x="220" y="92" width="166" height="82" rx="10"/>
-<rect x="431" y="92" width="174" height="82" rx="10"/><rect x="650" y="92" width="213" height="82" rx="10"/>
-<rect x="921" y="92" width="157" height="82" rx="10"/>
-<rect x="650" y="210" width="213" height="66" rx="10"/><rect x="220" y="210" width="385" height="66" rx="10"/>
-<rect x="36" y="341" width="315" height="74" rx="10"/><rect x="406" y="341" width="300" height="74" rx="10"/><rect x="761" y="341" width="303" height="74" rx="10"/>
+<g fill="#fff" stroke="#8aa7bc" stroke-width="1.6">
+<rect x="22" y="92" width="143" height="82" rx="4"/><rect x="220" y="92" width="166" height="82" rx="4"/>
+<rect x="431" y="92" width="174" height="82" rx="4"/><rect x="650" y="92" width="213" height="82" rx="4"/>
+<rect x="921" y="92" width="157" height="82" rx="4"/>
+<rect x="650" y="210" width="213" height="66" rx="4"/><rect x="220" y="210" width="385" height="66" rx="4"/>
+<rect x="36" y="341" width="315" height="74" rx="4"/><rect x="406" y="341" width="300" height="74" rx="4"/><rect x="761" y="341" width="303" height="74" rx="4"/>
 </g>
 <path class="edge" d="M165 133H218"/><path class="edge" d="M386 133H429"/><path class="edge" d="M605 133H648"/>
 <path class="edge" d="M863 133H919"/><path class="edge" d="M1000 174V243H865"/>
