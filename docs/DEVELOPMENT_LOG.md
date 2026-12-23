@@ -398,3 +398,6 @@ Set the paper in Latin Modern with two-column text, full-width figures and
 tables, and matching French and English abstracts. The original presentation
 logo masks print in black. Verified ten A4 pages, no TeX box warnings and no
 colour in the rendered pages. The GitHub guide retains its colour graphics.
+
+Restored the original school colours and distinguished figure paths with
+colour. All typeset text, labels and mathematics remain black on white.

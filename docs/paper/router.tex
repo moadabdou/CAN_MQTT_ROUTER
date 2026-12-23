@@ -40,23 +40,23 @@
 \lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\bfseries,language=C,
  showstringspaces=false,frame=lines,framerule=.4pt,framesep=4pt,aboveskip=11pt,belowskip=10pt,
  columns=fullflexible,keepspaces=true,breaklines=true}
-\tikzset{flow/.style={-{Stealth[length=2mm]},semithick},
- block/.style={draw,fill=white,align=center,font=\small,minimum height=12mm,minimum width=31mm}}
-% Paint the opacity masks from the presentation as black ink on white paper.
-\newcommand{\seal}[2]{%
- \IfFileExists{docs/assets/#1-mask.png}{\def\maskdir{docs/assets/}}{\def\maskdir{../assets/}}%
- \pdfximage width #2 attr {/Decode [1 0]} {\maskdir#1-mask.png}%
- \pdfrefximage\pdflastximage}
+\graphicspath{{docs/assets/}{../assets/}}
+\definecolor{signal}{HTML}{005D94}
+\definecolor{pathway}{HTML}{007660}
+\definecolor{event}{HTML}{B34917}
+\definecolor{guide}{HTML}{72899B}
+\tikzset{flow/.style={-{Stealth[length=2mm]},semithick,draw=pathway},
+ block/.style={draw=signal,text=black,fill=white,align=center,font=\small,minimum height=12mm,minimum width=31mm}}
 \linespread{1.06}
 \begin{document}
 \thispagestyle{empty}\pdfbookmark[0]{Passerelle CAN vers MQTT}{cover}
-\noindent\begin{minipage}[c]{.23\linewidth}\seal{uae}{\linewidth}\end{minipage}\hfill
+\noindent\begin{minipage}[c]{.23\linewidth}\includegraphics[width=\linewidth]{uae.png}\end{minipage}\hfill
 \begin{minipage}[c]{.61\linewidth}\centering\small
 \textsc{Université Abdelmalek Essaâdi}\\[3pt]
 École Nationale des Sciences Appliquées d'Al Hoceïma\\[3pt]
 Génie informatique, option Génie logiciel, S5
 \end{minipage}\hfill
-\begin{minipage}[c]{.12\linewidth}\seal{ensah}{\linewidth}\end{minipage}
+\begin{minipage}[c]{.12\linewidth}\includegraphics[width=\linewidth]{ensah.png}\end{minipage}
 \par\medskip\hrule\medskip
 {\centering\small\scshape Systèmes embarqués et temps réel\quad$\cdot$\quad Mini-projet 06\quad$\cdot$\quad 2026--2027\par}
 \vspace{10mm}
@@ -89,8 +89,8 @@ A CAN frame may be lost before the MQTT client accepts it. We study a C gateway 
 \foreach \x/\name/\var in {0/Réception/$R$,40/File circulaire/$Q$,80/Publication/$L+I$,120/Fin de traitement/$C$}{
 \node[block,minimum width=34mm] at (\x,0){\name\\\var};}
 \foreach \x in {17,57,97}{\draw[flow](\x,0)--++(6,0);}
-\draw[flow](40,-6) -- (40,-13) -| (60,-18);
-\draw(80,-6) -- (80,-13) -- (60,-13);
+\draw[flow,draw=event](40,-6) -- (40,-13) -| (60,-18);
+\draw[draw=event,semithick](80,-6) -- (80,-13) -- (60,-13);
 \node[below,font=\small] at (60,-18){Pertes et abandons $D$};
 \end{tikzpicture}
 
@@ -130,7 +130,7 @@ Le chronomètre de la passerelle démarre en $t_i^r$ et s'arrête au rappel MQTT
 \page{Du bus local au courtier}
 \begin{center}
 \begin{tikzpicture}[x=1mm,y=1mm]
-\draw[dashed] (31,1) rectangle (123,66);
+\draw[dashed,draw=guide] (31,1) rectangle (123,66);
 \node[font=\bfseries\small,black] at (77,61){Processus de la passerelle};
 \node[block,minimum width=26mm] (bus) at (14,44){Simulateur\\\code{vcan0}};
 \node[block,fill=white,minimum width=21mm] (rx) at (45,44){Fil RX\\décodage};
@@ -255,16 +255,16 @@ Un crédit réservé au statut réduit d'une unité le nombre de publications de
 \begin{tikzpicture}[x=1mm,y=1mm,font=\small]
 \foreach \x/\t in {15/Récepteur,58/Passerelle,104/Courtier,146/Abonné}{
 \node[font=\bfseries\small] at (\x,55){\t};
-\draw[dashed,black,thick](\x,50)--(\x,0);}
+\draw[dashed,draw=guide,thick](\x,50)--(\x,0);}
 \draw[flow](15,46)--node[above]{FIFO}(58,41);
 \draw[flow](58,40)--node[above]{PUBLISH}(104,35);
 \draw[flow,dashed](104,34)--node[above]{distribution}(146,27);
-\draw[flow](104,30)--node[above]{PUBREC}(58,24);
+\draw[flow,draw=signal](104,30)--node[above]{PUBREC}(58,24);
 \draw[flow](58,20)--node[above]{PUBREL}(104,14);
-\draw[flow](104,11)--node[above]{PUBCOMP}(58,5);
-\draw[black,line width=1pt](11,46)--(7,46)--(7,5)--(11,5);
+\draw[flow,draw=signal](104,11)--node[above]{PUBCOMP}(58,5);
+\draw[draw=event,line width=1pt](11,46)--(7,46)--(7,5)--(11,5);
 \node[black,rotate=90] at (3,25){latence mesurée};
-\fill[black](15,46)circle(1.15);\fill[black](58,5)circle(1.15);
+\fill[event](15,46)circle(1.15);\fill[event](58,5)circle(1.15);
 \end{tikzpicture}
 \end{center}
 \captext{Figure 2.}{Séquence UML simplifiée en \q{2}. L'envoi à l'abonné est illustratif. Son instant dépend du courtier et ses propres acquittements sont omis~[4, 5].}
@@ -339,16 +339,16 @@ Pour ce test, on obtient environ 0,140~ms. Cette valeur mélange trois événeme
 \page{À quel débit la file sature-t-elle ?}
 \begin{center}
 \begin{tikzpicture}[x=.67mm,y=.43mm,font=\footnotesize]
-\foreach \y in {0,25,50,75,100}{\draw[dash pattern=on .4pt off 3pt,thin](0,\y)--(205,\y);\node[left] at (0,\y){\y};}
+\foreach \y in {0,25,50,75,100}{\draw[draw=guide,dash pattern=on .4pt off 3pt,thin](0,\y)--(205,\y);\node[left] at (0,\y){\y};}
 \foreach \x in {0,40,80,100,140,200}{\node[below] at (\x,-1){\x};}
-\draw[dashed](0,0)--(120,120);
-\draw[black,line width=1pt] (1,1)--(5,5)--(10,10)--(20,20)--(40,40)--(80,80)--(100,99.111)--(140,97.031)--(200,96.880);
+\draw[dashed,draw=guide](0,0)--(120,120);
+\draw[draw=signal,line width=1.25pt] (1,1)--(5,5)--(10,10)--(20,20)--(40,40)--(80,80)--(100,99.111)--(140,97.031)--(200,96.880);
 \foreach \x/\y in {1/1,5/5,10/10,20/20,40/40,80/80,100/99.111,140/97.031,200/96.880}
-\fill[black](\x,\y)circle(2.25pt);
+\fill[signal](\x,\y)circle(2.25pt);
 \node[rotate=90] at (-16,52){Débit utile ($10^3$/s)};
 \node at (105,-20){Débit offert ($10^3$ trames/s)};
 \node[anchor=west,black,font=\bfseries\small] at (108,64){Plateau proche de 97\,000/s};
-\draw[black,thick,-Stealth](62,107)--(79,84);
+\draw[draw=event,thick,-Stealth](62,107)--(79,84);
 \node[left,black] at (63,108){Dernier palier sans perte};
 \end{tikzpicture}
 \end{center}

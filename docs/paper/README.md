@@ -2,7 +2,7 @@
 
 [Read the ten-page paper in French](router.pdf) · [LaTeX source](router.tex) · [Project guide](../../README.md)
 
-The article follows the ENSAH mini-project 06 report outline. Its diagrams are vector TikZ drawings. The bibliography and code excerpts are embedded in the source. The two-column paper uses Latin Modern text and mathematics. The cover prints the [university](../assets/uae-mask.png) and [school](../assets/ensah-mask.png) opacity masks extracted from the team’s presentation as black ink on white. Keep the assets directory alongside the paper directory. The course handouts are cited by title and page.
+The article follows the ENSAH mini-project 06 report outline. Its diagrams are vector TikZ drawings. The bibliography and code excerpts are embedded in the source. The two-column paper uses Latin Modern text and mathematics. The cover uses the original [university](../assets/uae.png) and [school](../assets/ensah.png) logos from the team’s presentation. Text, equations and labels print in black. Colour distinguishes the diagram paths and data series. Keep the assets directory alongside the paper directory. The course handouts are cited by title and page.
 
 ## Build the paper
 
