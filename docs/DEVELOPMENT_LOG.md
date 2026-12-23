@@ -449,3 +449,13 @@ Restored the priority animation inline and added a worked accounting example.
 Checked local links, heading anchors, shell syntax, GIF frames and replay data.
 Reviewed local GitHub-style renderings at 360, 390, 768 and 960 px. Replaced
 the settings table with a list to avoid horizontal scrolling on phones.
+
+## 2026-12-23 — Paper readability and figures
+
+Reworked the ten-page article around a worked frame balance, publication
+pseudocode, a combined latency table and plot, and the broker suspension
+sequence. Figure 4 uses ordered states without a measured time axis.
+Reviewed all rendered pages and corrected the timeline, column breaks and
+figure spacing. The final two-pass build has ten A4 pages and no layout
+warnings. Recomputed the archived statistics with analyze.py and checked
+the plot values against all nine profiles and fifteen follow-up runs.
