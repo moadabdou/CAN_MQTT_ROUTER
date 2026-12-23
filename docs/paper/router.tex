@@ -1,0 +1,520 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,multicol}
+\usepackage[margin=21mm,top=24mm,bottom=24mm,headheight=16pt,headsep=8mm,footskip=11mm]{geometry}
+\usepackage{fancyhdr,booktabs,array,tabularx,amsmath,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdflang=fr-FR,
+ pdftitle={Passerelle CAN vers MQTT sous Linux : débit, latence et pertes},
+ pdfauthor={Ayoub EL HILALI, Ibrahim El Bouabdellaoui, Moad El Abdellaoui},pdfsubject={Systèmes embarqués et temps réel, GI-GL, 2026–2027}}
+\urlstyle{same}
+\newcommand{\src}[1]{\hyperlink{source#1}{#1}}
+\newcommand{\repo}{https://github.com/moadabdou/CAN_MQTT_ROUTER}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\scshape Passerelle CAN vers MQTT sous Linux}
+\fancyhead[R]{\small\itshape El Hilali, El Bouabdellaoui et El Abdellaoui}
+\fancyfoot[L]{\small ENSAH \enspace$\cdot$\enspace GI-GL, S5 \enspace$\cdot$\enspace 2026--2027}
+\fancyfoot[R]{\small\thepage\enspace/\enspace10}
+\setlength{\columnsep}{7.5mm}
+\setlength{\multicolsep}{9pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\arraystretch}{1.23}
+\newcounter{topic}
+\newcounter{detail}[topic]
+\newcommand{\page}[1]{\clearpage\stepcounter{topic}\phantomsection
+  \pdfbookmark[1]{#1}{p\thepage}%
+  {\centering\Large\bfseries \Roman{topic}.\enspace #1\par}\medskip}
+\newcommand{\sub}[1]{\par\addvspace{12pt}\stepcounter{detail}%
+  {\raggedright\noindent\bfseries\Alph{detail}.\enspace #1\par}\nobreak\vspace{2pt}\noindent\ignorespaces}
+\newcommand{\captext}[2]{\par\noindent{\small\textbf{#1}\enspace #2\par}}
+\newcommand{\note}[1]{\par\medskip\noindent\emph{#1}\par}
+\newcommand{\thd}[1]{\textbf{#1}}
+\newcommand{\q}[1]{QoS\,#1}
+\newcommand{\unit}{trames/s}
+\newcommand{\refentry}[2]{\par\begingroup\noindent\hangindent=7mm\interlinepenalty=10000\makebox[7mm][l]{\hypertarget{source#1}{[#1]}}#2\par\endgroup}
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\bfseries,language=C,
+ showstringspaces=false,frame=lines,framerule=.4pt,framesep=4pt,aboveskip=11pt,belowskip=10pt,
+ literate={é}{{\'e}}1 {ê}{{\^e}}1 {à}{{\`a}}1,columns=fullflexible,keepspaces=true,breaklines=true}
+\graphicspath{{docs/assets/}{../assets/}}
+\definecolor{signal}{HTML}{005D94}
+\definecolor{pathway}{HTML}{007660}
+\definecolor{event}{HTML}{B34917}
+\definecolor{guide}{HTML}{72899B}
+\tikzset{flow/.style={-{Stealth[length=2mm]},semithick,draw=pathway},
+ block/.style={draw=signal,text=black,fill=white,align=center,font=\small,minimum height=12mm,minimum width=31mm}}
+\hyphenpenalty=650
+\exhyphenpenalty=400
+\doublehyphendemerits=100000
+\setlength{\parskip}{3pt}
+\linespread{1.09}
+\begin{document}
+\thispagestyle{empty}\pdfbookmark[0]{Passerelle CAN vers MQTT}{cover}
+\noindent\begin{minipage}[c]{.20\linewidth}\includegraphics[width=\linewidth]{uae.png}\end{minipage}\hfill
+\begin{minipage}[c]{.59\linewidth}\centering\small
+\textsc{Université Abdelmalek Essaâdi}\\[3pt]
+École Nationale des Sciences Appliquées d'Al Hoceïma\\[3pt]
+Génie informatique, option Génie logiciel, S5
+\end{minipage}\hfill
+\begin{minipage}[c]{.20\linewidth}\raggedleft\includegraphics[width=.64\linewidth]{ensah.png}\end{minipage}
+\par\medskip\hrule\medskip
+{\centering\small\scshape Systèmes embarqués et temps réel\quad$\cdot$\quad Mini-projet 06\quad$\cdot$\quad 2026--2027\par}
+\vspace{12mm}
+{\centering
+{\fontsize{22}{26}\selectfont\bfseries Passerelle CAN vers MQTT sous Linux\par}
+\medskip
+{\Large\itshape Débit, latence et pertes avec une file bornée\\ en régime nominal, en surcharge et en panne\par}
+\vspace{10mm}
+{\large Ayoub \textsc{El Hilali}\qquad Ibrahim \textsc{El Bouabdellaoui}\qquad Moad \textsc{El Abdellaoui}\par}
+\medskip
+Encadré par le Pr Nabil \textsc{Kannouf}\par
+\smallskip
+{\small ENSA Al Hoceïma, Maroc \enspace$\cdot$\enspace Décembre 2026\par}}
+\vspace{10mm}
+\hrule\medskip
+\noindent\begin{minipage}[t]{.477\linewidth}
+\noindent\textbf{\textit{Résumé.}}\enspace Quand le courtier MQTT ne répond plus, combien de trames la passerelle peut-elle conserver~? Sur CAN virtuel, nous distinguons les trames en file de celles qui attendent un acquittement. À 1\,000~trames/s, neuf configurations terminent 90\,000 publications sans perte. Avec le courtier suspendu, huit places en file et 32 publications en cours préservent 40 trames sur 200. Parmi les 42 essais de charge sans abonné, six visent 80\,000~trames/s. Cinq sont sans perte, le sixième perd 2,48\,\%. Un essai sans perte ne suffit donc pas à fixer un débit garanti.
+
+\noindent\small\textit{Mots-clés.} SocketCAN, MQTT, file circulaire, qualité de service, tolérance aux pannes.
+\par\end{minipage}\hfill\begin{minipage}[t]{.477\linewidth}
+\normalsize\noindent\textbf{\textit{Abstract.}}\enspace
+How many frames can a gateway retain during an MQTT broker outage? Using virtual CAN, we distinguish queued frames from messages awaiting acknowledgement. At 1,000 frames per second, nine configurations completed 90,000 publications without loss. With the broker suspended, eight queue slots and 32 outstanding publications preserved 40 of 200 frames. Of 42 load trials without a subscriber, six targeted 80,000 frames per second. Five lost no frames and one lost 2.48\%. A single loss-free run cannot establish a guaranteed rate.
+
+\noindent\small\textit{Keywords.} SocketCAN, MQTT, ring buffer, quality of service, fault tolerance.
+\par\end{minipage}\par\medskip
+\hrule
+\vfill
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\foreach \x/\name/\var in {0/Réception/$R$,40/File circulaire/$Q$,80/En traitement/$L+I$,120/Terminées/$C$}{
+\node[block,minimum width=34mm] at (\x,0){\name\\\var};}
+\foreach \x in {17,57,97}{\draw[flow](\x,0)--++(6,0);}
+\draw[flow,draw=event](40,-6) -- (40,-13) -| (60,-18);
+\draw[draw=event,semithick](80,-6) -- (80,-13) -- (60,-13);
+\node[below,font=\small] at (60,-18){Pertes et abandons $D$};
+\end{tikzpicture}
+
+\medskip\large $\underbrace{R}_{\text{reçues}}=\underbrace{C+D}_{\text{sorties du système}}+\underbrace{Q+L+I}_{\text{encore en attente}}$
+\end{center}
+\vfill
+\noindent\hrulefill\par
+{\centering\small\href{\repo}{\texttt{github.com/moadabdou/CAN\_MQTT\_ROUTER}}\par}
+\linespread{1.19}\selectfont
+\setlength{\abovedisplayskip}{10pt}
+\setlength{\belowdisplayskip}{10pt}
+\page{Introduction et objectifs}
+\begin{multicols}{2}
+\noindent Un capteur diffuse la vitesse d'un véhicule sur un bus CAN (\emph{Controller Area Network}). Pendant le redémarrage du courtier MQTT, les mesures continuent d'arriver. À la reconnexion, une file pleine peut restituer des valeurs exactes, mais déjà périmées. Pour évaluer une passerelle, il faut donc distinguer le nombre de mesures conservées, leur délai de publication et leur fraîcheur chez l'abonné.
+
+Le mini-projet 06~[\src{1}] demande de traduire ces trames en messages MQTT et d'absorber les pointes de trafic. Nous étudions deux contraintes distinctes. La file circulaire sert les trames dans leur ordre d'arrivée (FIFO) et limite leur nombre. La fenêtre de publication borne le nombre de messages confiés simultanément à la bibliothèque. Une panne n'épuise pas nécessairement ces deux réserves dans le même ordre.
+
+\sub{Trois questions expérimentales}
+\textbf{Q1. Régime nominal.} La passerelle termine-t-elle 10\,000 publications à 1\,000~\unit{} lorsque le quota de calcul et la mémoire diminuent ? Nous comparons neuf configurations à charge identique et séparons les latences par niveau de qualité de service (QoS).
+
+\textbf{Q2. Saturation.} À quel débit observe-t-on les premières pertes~? En augmentant le débit d'entrée, nous distinguons la perte en amont du processus, le refus dans la file et le retard des publications réussies.
+
+\textbf{Q3. Panne.} Combien de trames restent en attente selon le type de panne~? Nous confrontons les états intermédiaires et finaux à une loi de conservation, y compris lorsque l'arrêt force un abandon.
+
+\sub{Travaux connexes}
+SocketCAN expose les interfaces CAN au moyen des sockets Linux~[\src{2}]. Le pilote virtuel isole la chaîne logicielle de l'arbitrage physique. Le protocole MQTT sépare l'échange entre la passerelle et le courtier de celui qui relie le courtier à chaque abonné~[\src{3}].
+
+Borsatti et ses coauteurs~[\src{4}] mesurent la latence entre éditeur et abonnés en faisant varier les conditions réseau et la QoS. Notre mesure se termine dans le client émetteur. Ce choix permet de suivre les effets de la file et des acquittements, mais exclut une comparaison directe des valeurs de latence entre les deux études.
+
+Kaul, Yates et Gruteser~[\src{5}] étudient l'âge de l'information disponible au destinataire. Pour un signal donné, si $u(t)$ est l'instant de génération de la mesure la plus récente connue à l'instant $t$, cet âge vaut
+\[
+ \Delta(t)=t-u(t).
+\]
+Une ancienne trame livrée après une mesure plus récente ne réduit pas $\Delta(t)$. La trace brute ne fournit pas d'horodatage de génération commun aux deux extrémités. Nous mesurons donc le délai local et la couverture des séquences séparément.
+
+\sub{Contribution}
+En nous appuyant sur les notions de synchronisation et de files du cours~[\src{6}], nous relions les compteurs du programme à un bilan vérifiable à chaque transition. Ce bilan explique pourquoi deux pannes de même taux de perte peuvent laisser des quantités de données différentes à transmettre.
+\end{multicols}
+\page{Du bus local au courtier}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[dashed,draw=guide] (31,1) rectangle (123,66);
+\node[font=\bfseries\small,black] at (77,61){Processus de la passerelle};
+\node[block,minimum width=26mm] (bus) at (14,44){Simulateur\\\code{vcan0}};
+\node[block,fill=white,minimum width=21mm] (rx) at (45,44){Fil RX\\décodage};
+\node[block,fill=white,minimum width=23mm] (fifo) at (76,44){FIFO\\1\,024 places};
+\node[block,fill=white,minimum width=25mm] (tx) at (106,44){Fil principal\\publication};
+\node[block,minimum width=28mm] (mq) at (143,44){Mosquitto\\courtier};
+\node[block,fill=white] (net) at (101,15){Fil réseau\\acquittements};
+\node[block,fill=white] (stats) at (55,15){Compteurs\\instantané};
+\node[block,minimum width=26mm] (log) at (14,15){Journal\\et métriques};
+\node[block,minimum width=28mm] (user) at (143,15){Abonné\\décodage DBC};
+\foreach \a/\b in {bus/rx,rx/fifo,fifo/tx,tx/mq,net/stats,stats/log,mq/user}{\draw[flow](\a)--(\b);}
+\draw[flow](mq.south west) -- ++(-5,-6) -| (net.north);
+\draw[flow](rx.south) -- (45,22);
+\draw[flow](fifo.south) -- (76,30) -| (65,22);
+\end{tikzpicture}
+\end{center}
+\captext{Figure 1.}{Le fil RX alimente la file pendant que le fil principal publie. Le fil réseau traite les acquittements. La journalisation et le service HTTP disposent de fils séparés.}
+\begin{multicols}{2}
+\noindent Le simulateur écrit sur \code{vcan0}. Le récepteur lit les trames CAN classiques via \code{CAN_RAW}. Il écarte les requêtes distantes (RTR), les erreurs et les entrées invalides du bilan de données.
+
+\sub{Contrat de données}
+Le sujet \code{can/100/data} désigne ici l'identifiant standard hexadécimal 100. La première ligne de la trace de démonstration transporte les deux octets \code{13 88}. La passerelle publie le message suivant sans interpréter les grandeurs physiques.
+\begin{lstlisting}[language={}]
+{"id":"100","extended":false,
+ "dlc":2,"data":"1388"}
+\end{lstlisting}
+Le fichier DBC indique à l'abonné comment lire les octets. L'octet de poids fort vient en premier. En décimal, \code{13} vaut 19 et \code{88} vaut 136. Avec un pas de 0,01~km/h, on obtient
+\[
+ v=(19\times256+136)\times0{,}01=50~\text{km/h}.
+\]
+La passerelle conserve les octets d'origine. Un changement d'échelle dans le DBC ne modifie ni le sujet ni le message brut.
+
+\sub{Identifiants et rétention}
+Un identifiant standard occupe trois chiffres hexadécimaux, un identifiant étendu en occupe huit. Les sujets associés à \code{100} et à \code{00000100} restent donc distincts. Le courtier conserve le dernier statut de connexion pour les nouveaux abonnés, sans retenir les mesures.
+
+\sub{Frontières de déploiement}
+Sous Docker Compose, le simulateur et la passerelle partagent l'espace réseau du service qui crée le bus. Seul ce dernier reçoit la capacité Linux \code{NET_ADMIN}. Le processus C s'exécute sans privilèges sur un système de fichiers en lecture seule. Le courtier de laboratoire accepte les connexions anonymes sur le réseau interne, sans publier le port 1883 sur l'hôte~[\src{7}].
+
+\sub{Formats et limites}
+Le champ \code{dlc} indique le nombre d'octets utiles. Chaque octet occupe exactement deux chiffres hexadécimaux, y compris lorsqu'il vaut zéro. Une trame vide produit donc une chaîne vide. Les tests vérifient les deux extrêmes de longueur et le plus grand identifiant étendu, $2^{29}-1$. Le format CAN FD reste hors du périmètre étudié.
+\end{multicols}
+\page{Conservation et capacité de la file}
+\begin{multicols}{2}\raggedcolumns
+\noindent Le bilan distingue trois cumuls depuis le démarrage ($R,C,D$) et trois quantités instantanées ($Q,L,I$).
+\par\medskip
+{\centering
+\begin{tabular}{@{}cl@{}}
+\toprule
+$R$ & Trames reçues et décodées\\
+$C$ & Publications terminées\\
+$D$ & Refus, évictions et abandons\\\midrule
+$Q$ & Trames dans la file circulaire\\
+$L$ & Trame locale en attente de soumission\\
+$I$ & Publications de données en cours\\\bottomrule
+\end{tabular}\par}
+\columnbreak
+\noindent Chaque trame reçue appartient à une seule des cinq catégories du membre de droite.
+\begin{equation}\label{eq:bilan}
+\boxed{R=C+D+Q+L+I}.
+\end{equation}
+\textbf{Exemple.} Le courtier reste connecté mais ne répond plus. Sur 200 trames, 32 attendent un acquittement et huit restent en file. La passerelle refuse les 160 suivantes (section VIII).
+\[
+ 200=0+160+8+0+32.
+\]
+Initialement nuls, les compteurs préservent cette égalité à chaque transition (tableau 1). Leur lecture exige un verrou commun.
+\end{multicols}
+\begin{center}\fontsize{10.3}{11.9}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\thd{Transition} & $\Delta R$ & $\Delta C$ & $\Delta D$ & $\Delta Q$ & $\Delta L$ & $\Delta I$\\\midrule
+Admission ordinaire & 1&0&0&1&0&0\\
+Refus ou remplacement &1&0&1&0&0&0\\
+Retrait par le fil principal &0&0&0&$-1$&1&0\\
+Publication acceptée &0&0&0&0&$-1$&1\\
+Fin de publication &0&1&0&0&0&$-1$\\
+Arrêt avec $P=Q+L+I$ &0&0&$P$&$-Q$&$-L$&$-I$\\\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Tableau 1.}{Effet d'une transition sur le bilan~\eqref{eq:bilan}. Une éviction remplace une trame à occupation constante. Une soumission différée laisse la trame dans $L$.}
+\begin{multicols}{2}
+\sub{Temps de remplissage}
+Si les retraits cessent et que les trames arrivent au débit régulier $\lambda$, la file de capacité $B$ se remplit à partir de son occupation initiale $Q_0$ en un temps
+\begin{equation}\label{eq:temps}
+T_{\mathrm{plein}}\simeq\frac{B-Q_0}{\lambda}.
+\end{equation}
+À 1\,000~\unit{}, la file vide de 1\,024 places offre \textbf{1,024~s}. Avec 800 trames en attente, il reste seulement \textbf{224~ms}. Si le courtier reste connecté, le client peut encore soumettre des messages.
+
+Pour des arrivées périodiques pendant $[0,\tau)$ sans retrait, il faut $B\ge Q_0+\lceil\lambda\tau\rceil$. Couvrir deux secondes avec 800 trames déjà en file exige donc 2\,800 places.
+\columnbreak
+\sub{Limites du modèle}
+L'emplacement local contient au plus une trame. Parmi les $M=32$ publications autorisées, $S$ concernent le statut. Puisque $I+S\le M$,
+\[
+ Q+L+I\le B+1+M-S.
+\]
+Cette borne exclut le noyau et le courtier. Pour $N$ trames injectées, on compare $N-R$ aux pertes signalées par la socket~[\src{8}].
+
+À la reprise, si le débit de sortie $\mu$ dépasse $\lambda$, résorber $q$ trames prend environ $q/(\mu-\lambda)$ à débits constants.
+\end{multicols}
+\page{Publier sans bloquer la réception}
+\begin{multicols}{2}
+\noindent Pendant que la passerelle attend un acquittement MQTT, le bus CAN continue d'émettre. Pour que le récepteur puisse remplir la file, le fil principal libère le verrou d'état avant chaque appel à la bibliothèque.
+
+\sub{Décision de retrait}
+Le fil principal retire une trame si la connexion est active ($U$), la file non vide, la place locale libre et la fenêtre de publication disponible.
+\[
+ U\land(Q>0)\land(L=0)\land(I+S<M).
+\]
+Si la connexion disparaît juste après le retrait, la trame reste en tête dans l'emplacement local. Tant que $L=1$, aucune autre trame ne la dépasse.
+
+\sub{Ordre des verrous}
+Le récepteur utilise uniquement le verrou d'état. Pour empêcher le rappel de lire un identifiant de message (MID) avant son inscription, le fil principal prend le verrou de publication avant celui d'état. Le client MQTT fonctionne en mode multithread~[\src{9}].
+
+\begin{lstlisting}[language={},basicstyle=\small\ttfamily]
+si le retrait est permis
+    retirer la trame sous verrou
+    marquer L = 1
+    libérer le verrou
+si L = 1 et le client est prêt
+    soumettre la trame à MQTT
+    si la soumission est acceptée
+        inscrire le MID, I = I + 1
+        marquer L = 0
+\end{lstlisting}
+\captext{Algorithme 1.}{Le verrou de publication couvre l'appel MQTT et l'inscription du MID. Les compteurs changent sous le verrou d'état.}
+\columnbreak
+\sub{Fin de publication}
+Le rappel \code{on_publish} retrouve le message par son MID. Pour une trame de données, il transfère une unité de $I$ vers $C$ et enregistre la durée écoulée depuis la réception.
+\begin{lstlisting}[basicstyle=\small\ttfamily]
+++g->completed;
+--g->data_active;
+++g->qos_count[f->qos];
+uint64_t latency = monotonic_ns()
+                 - f->received_ns;
+g->qos_latency_ns[f->qos] += latency;
+\end{lstlisting}
+\captext{Extrait 1.}{Mise à jour dans \code{gateway/src/main.c}. Les deux premières lignes préservent le bilan~\eqref{eq:bilan}.}
+
+\sub{Admission sous pression}
+La file circulaire alloue son tableau au démarrage. Les opérations ordinaires coûtent $O(1)$. Par défaut, une file pleine refuse toute arrivée.
+
+En mode \code{priority}, la passerelle cherche la classe la moins prioritaire en file. Une trame de priorité strictement supérieure évince la plus ancienne de cette classe et rejoint la fin de la file. Les autres gardent leur ordre. Ce choix protège les alarmes au prix d'un parcours et d'un décalage en $O(B)$ sous verrou. La priorité dépend de l'identifiant CAN, indépendamment de la QoS.
+
+\sub{Supervision découplée}
+Le journal dispose de 64 places. Le compteur \code{log_dropped} signale ses pertes. Le serveur HTTP copie les compteurs sous verrou avant les échanges réseau. Les histogrammes Prometheus estiment les quantiles à la résolution des classes~[\src{10}].
+
+\end{multicols}
+\page{Définition de la latence et protocole}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\foreach \x/\t in {15/Récepteur,58/Passerelle,104/Courtier,146/Abonné}{
+\node[font=\bfseries\small] at (\x,55){\t};
+\draw[dashed,draw=guide,thick](\x,50)--(\x,0);}
+\draw[flow](15,46)--node[above]{FIFO}(58,41);
+\draw[flow](58,40)--node[above]{PUBLISH}(104,35);
+\draw[flow,dashed](104,34)--node[above]{distribution}(146,27);
+\draw[flow,draw=signal](104,30)--node[above]{PUBREC}(58,24);
+\draw[flow](58,20)--node[above]{PUBREL}(104,14);
+\draw[flow,draw=signal](104,11)--node[above]{PUBCOMP}(58,5);
+\draw[draw=event,line width=1pt](11,46)--(7,46)--(7,5)--(11,5);
+\node[black,rotate=90] at (3,25){latence mesurée};
+\fill[event](15,46)circle(1.15);\fill[event](58,5)circle(1.15);
+\end{tikzpicture}
+\end{center}
+\captext{Figure 2.}{En \q{2}, la mesure va de la lecture CAN à la réception de PUBCOMP. L'envoi à l'abonné est illustratif. Son instant dépend du courtier et ses propres acquittements sont omis~[\src{3}, \src{9}].}
+\begin{multicols}{2}
+\noindent La mesure commence au décodage et se termine au rappel du client MQTT. Le programme lit deux fois \code{CLOCK_MONOTONIC} dans le même processus. Le temps passé dans le noyau avant lecture et le trajet jusqu'à l'abonné échappent à la mesure.
+
+Pour vérifier que le consommateur reçoit les données, nous contrôlons aussi les numéros de séquence en bout de chaîne.
+
+\par\columnbreak
+\noindent Pour une classe $q$, soit $F_q$ l'ensemble des publications terminées. Lorsque $F_q$ est non vide, la latence moyenne vaut
+\begin{equation}\label{eq:latence}
+\overline{T}_q=\frac{1}{|F_q|}\sum_{i\in F_q}(t_i^{\mathrm{fin}}-t_i^{\mathrm{RX}}).
+%
+\end{equation}
+
+Pour $R>0$, le taux de perte interne vaut $100\,D/R$ en pourcentage. Une trame rejetée ne contribue jamais à $\overline{T}_q$. Une moyenne faible reste donc compatible avec une forte perte.
+\end{multicols}
+\begin{center}\fontsize{10.3}{11.9}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcl@{}}
+\toprule\thd{Classe} & \thd{Identifiants par défaut} & \thd{QoS} & \thd{Fin mesurée}\\\midrule
+Critique & \code{000} à \code{0FF} & 2 & Réception de PUBCOMP\\
+Importante & \code{100} à \code{3FF} & 1 & Réception de PUBACK\\
+Normale & Au-delà de \code{3FF} & 0 & Envoi local terminé\\\bottomrule
+\end{tabular*}
+\end{center}
+\begin{multicols}{2}
+\sub{Banc et protocole}
+Le banc utilise un Intel Core i5-1135G7 sous CachyOS, Linux 7.3.6-1-cachyos, Docker 29.10.1 et Mosquitto 2.0.22. Les identifiants \code{010}, \code{100} et \code{700} alternent avec un numéro sur quatre octets.
+
+Après confirmation de l'abonnement, le test injecte 10\,000 trames à 1\,000~\unit{}. Il vérifie chaque numéro pour qu'un doublon en \q{1} ne masque aucune perte~[\src{7}, \src{11}].
+\columnbreak
+\sub{Critère de réception}
+Soit $\mathcal S$ l'ensemble des numéros distincts observés par l'abonné. La couverture de la séquence injectée est
+\[
+ \rho=\frac{|\mathcal S\cap\{0,\ldots,N-1\}|}{N}.
+\]
+Une couverture $\rho=1$ garantit la présence de chaque numéro attendu. Elle ne contraint ni la multiplicité des livraisons ni leur ordre. Les essais de saturation sans abonné ne permettent pas de calculer $\rho$.
+\end{multicols}
+\page{Charge nominale et ressources limitées}
+\noindent Les neuf configurations terminent \textbf{90\,000 publications sans perte}. À 1\,000~\unit{}, la file atteint au plus 14 trames, soit 1,37\,\% de sa capacité. Dans chaque configuration, la durée moyenne augmente avec le niveau de QoS.
+\begin{center}
+\begin{tikzpicture}[x=.216mm,y=1mm,font=\small]
+\node[font=\small\bfseries] at (150,9){Latence moyenne (ms)};
+\foreach \x/\lab in {0/0,100/{0,1},200/{0,2},300/{0,3}}{
+ \draw[guide,densely dotted](\x,4)--(\x,-62);
+ \node[below] at (\x,-62){\lab};}
+\foreach \x/\lab in {-412/CPU,-314/Mio,-239/$Q_{\max}$,-172/QoS 0,-105/QoS 1,-38/QoS 2}
+ \node[font=\small\bfseries] at (\x,9){\lab};
+\draw(-446,5)--(-6,5);
+\foreach \y in {-17,-39}{\draw[black!40](-446,\y)--(300,\y);}
+% Latency in microseconds, rounded from profiles.json.
+\foreach \y/\cpu/\ram/\peak/\a/\b/\c in {
+ 0/1/128/12/88/155/244,-6/1/64/14/103/154/259,-12/1/32/7/98/163/239,
+ -22/{0,50}/128/7/84/138/223,-28/{0,50}/64/5/78/136/206,-34/{0,50}/32/4/76/125/201,
+ -44/{0,25}/128/6/104/170/260,-50/{0,25}/64/12/97/168/242,-56/{0,25}/32/6/75/127/207}{
+ \node at (-412,\y){\cpu};\node at (-314,\y){\ram};\node at (-239,\y){\peak};
+ \foreach \x/\v in {-172/\a,-105/\b,-38/\c}{
+   \node at (\x,\y){0,\ifnum\v<100 0\fi\v};}
+ \draw[guide,thin](\a,\y)--(\c,\y);
+ \fill[signal](\a,\y)circle(2.5pt);
+ \fill[pathway](\b,\y)++(-2.3pt,-2.3pt) rectangle ++(4.6pt,4.6pt);
+ \fill[event](\c,\y)++(0,3pt)--++(2.9pt,-5pt)--++(-5.8pt,0)--cycle;}
+\draw(-446,-61)--(-6,-61);
+\end{tikzpicture}
+\end{center}
+\captext{Tableau 2.}{Chaque ligne représente 10\,000 trames. À gauche, quotas CPU et mémoire, pic de file et durées moyennes en millisecondes. À droite, les moyennes de~\eqref{eq:latence} en \q{0} (disque), \q{1} (carré) et \q{2} (triangle).}
+\begin{multicols}{2}
+\sub{Effet des quotas}
+Le 10 décembre 2026, nous avons limité uniquement la passerelle et vérifié les quotas dans Docker. Chaque essai dure dix secondes, abonné connecté. Ici, le critère de réussite est $N=R=C$ dans la passerelle~[\src{11}].
+
+À un quart de processeur, la moyenne en \q{2} passe de 0,260~ms à 128~Mio à 0,207~ms à 32~Mio. Avec un processeur entier, elle culmine à 64~Mio. Un seul passage par configuration, dans un ordre fixe, ne permet pas d'isoler l'effet de chaque quota.
+
+Les relevés ponctuels de mémoire vont de 2,12 à 5,17~Mio. Ils ne captent pas les pics entre deux observations. Aucun arrêt par manque de mémoire ne survient. Les quotas ne reproduisent ni les caches ni l'architecture d'une cible embarquée.
+
+\columnbreak
+\sub{Réception chez l'abonné}
+Un essai distinct retrouve les \textbf{10\,000 numéros attendus} ($\rho=1$). Les 3\,333, 3\,333 et 3\,334 publications des niveaux 0, 1 et 2 donnent des moyennes de 0,082, 0,139 et 0,198~ms. Le seuil de 50~ms porte sur chaque moyenne~[\src{7}]. Une trame isolée peut le dépasser.
+
+\sub{Contrôle en surcharge}
+En régime stable, la loi de Little~[\src{12}] relie occupation, débit et temps de séjour moyens. Pour les essais courts de la section VII, nous rapportons le cumul des durées de publication à la durée d'injection, en secondes, avec $n_q=|F_q|$.
+\[
+ \widehat P=\frac{\sum_{q=0}^{2}n_q\overline T_q}{t_{\mathrm{injection}}}.
+\]
+À 200\,000~\unit{}, on obtient 1\,053 à 1\,054 trames, près du plafond de 1\,057. Ce contrôle d'ordre de grandeur inclut la vidange finale. Il ne mesure donc pas une occupation stationnaire.
+\end{multicols}
+\page{Saturation et variabilité entre essais}
+\begin{center}
+\begin{tikzpicture}[x=.306mm,y=.39mm,font=\small]
+\node[font=\small\bfseries] at (100,121){(a) Débit utile en milliers de trames/s};
+\foreach \y in {0,25,50,75,100}{
+ \draw[guide,densely dotted](0,\y)--(202,\y);
+ \node[left] at (0,\y){\y};}
+\foreach \x in {0,50,100,150,200}\node[below] at (\x,0){\x};
+\draw[dashed,guide](0,0)--(110,110);
+\draw[signal,thick] (1,1)--(5,5)--(10,10)--(20,20)--(40,40)--(80,80)--(100,99.111)--(140,97.031)--(200,96.880);
+\foreach \x/\y in {1/1,5/5,10/10,20/20,40/40,80/80,100/99.111,140/97.031,200/96.880}
+ \fill[signal](\x,\y)circle(2.1pt);
+\node at (100,-22){Débit offert ($10^3$ trames/s)};
+\end{tikzpicture}\hspace{6mm}
+\begin{tikzpicture}[x=13.5mm,y=2.6mm,font=\small]
+\node[font=\small\bfseries] at (2,18.15){(b) Pertes par essai (\%)};
+\foreach \y in {0,3,6,9,12,15}{
+ \draw[guide,densely dotted](-.4,\y)--(4.4,\y);
+ \node[left] at (-.4,\y){\y};}
+\foreach \x/\rate in {0/80,1/85,2/90,3/95,4/100}\node[below] at (\x,-.2){\rate};
+% Within each rate, the three dots follow the order of the shuffled rounds.
+\foreach \x/\a/\b/\c in {0/2.4809/0/0,1/.6791/.9815/3.8385,2/0/2.8742/3.0106,3/.9603/13.6439/6.2358,4/10.0958/9.4420/11.2903}{
+ \draw[guide,thick](\x,{min(\a,\b,\c)})--(\x,{max(\a,\b,\c)});
+ \foreach \off/\loss in {-.17/\a,0/\b,.17/\c}
+   \fill[event] (\x+\off,\loss) circle (2.5pt);}
+\node at (2,-3.3){Débit offert ($10^3$ trames/s)};
+\end{tikzpicture}
+\end{center}
+\captext{Figure 3.}{(a) Débit médian sur trois essais par palier. La diagonale indique le débit sans perte. (b) Trois nouvelles séries, de gauche à droite à chaque palier. Le trait vertical relie les pertes extrêmes observées.}
+\begin{multicols}{2}
+\noindent Le 23 décembre, chaque essai lance une passerelle sans abonné applicatif ni quota, injecte quatre secondes de trafic et attend une seconde avant l'arrêt. Le débit $C/t_{\mathrm{injection}}$ inclut la vidange et peut surestimer le débit soutenu.
+
+La première campagne compte 27 essais en deux blocs mélangés séparément (1 à 80 puis 100 à 200 milliers de trames/s). La file sature à chaque essai à partir de 100\,000~\unit{}. Au-delà, le débit utile plafonne autour de \textbf{97\,000~\unit{}}.
+\end{multicols}
+\begin{center}\fontsize{10.3}{11.9}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+\thd{Offert (/s)}&\thd{Utile (/s)}&\thd{Pertes min.--max. (\%)}&\thd{$Q_{\max}$}&\thd{QoS 2 (ms)}\\\midrule
+1\,000&1\,000&0&1&0,164\\
+5\,000&5\,000&0&15&0,075\\
+10\,000&10\,000&0&15&0,056\\
+20\,000&20\,000&0&133&0,092\\
+40\,000&40\,000&0&145&0,117\\
+80\,000&79\,999&0&273&0,176\\
+100\,000&99\,111&0,79--2,05&1\,024&4,965\\
+140\,000&97\,031&29,97--30,81&1\,024&11,133\\
+200\,000&96\,880&51,13--52,17&1\,024&11,186\\\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Tableau 3.}{Médianes des débits et des moyennes en \q{2}, maximum des trois pics de file et étendue des pertes. Chaque essai vérifie $R=N$ et $D=D_{\mathrm{FIFO}}$~[\src{11}].}
+\begin{multicols}{2}
+\noindent Nous répétons cinq débits dans un ordre aléatoire à chacune des trois séries~[\src{11}]. À 80\,000~\unit{}, un essai perd 7\,939 trames sur 320\,000. À 90\,000, un essai reste sans perte.
+
+À 100\,000~\unit{}, la perte atteint 9,44 à 11,29\,\%. Les 15 essais vérifient $N=R$ et $D=D_{\mathrm{FIFO}}$. La file explique les refus. La cause de leur variabilité reste indéterminée.
+\end{multicols}
+\page{Que devient une trame pendant une panne ?}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\foreach \x/\titre/\qval/\ival/\cval/\dval in {
+ 0/Connexion établie/0/0/0/0,57/Courtier suspendu/8/32/0/160,114/Reprise et vidange/0/0/40/160}{
+ \node[font=\small\bfseries] at (\x,6){\titre};
+ \node[align=center,anchor=north] at (\x,-1.7){File : \qval\quad En cours : \ival\\[3pt]Terminées : \cval\\[3pt]Pertes cumulées : \dval};}
+\draw[flow,draw=event](0,0)--(56,0);
+\draw[flow](57,0)--(113,0);
+\foreach \x/\col in {0/pathway,57/event,114/pathway}{\fill[\col](\x,0)circle(1.2);}
+\end{tikzpicture}
+\end{center}
+\captext{Figure 4.}{États successifs du deuxième essai, sans échelle de temps. Pendant la suspension, 200 trames arrivent. Après la reprise, les 40 trames encore en mémoire parviennent à l'abonné~[\src{7}, \src{11}].}
+\begin{center}\fontsize{10.3}{11.9}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule\thd{Scénario}&\thd{Reçues}&\thd{Terminées}&\thd{FIFO}&\thd{Abandons}&\thd{Solde}\\\midrule
+Courtier absent, puis retour &40&8&32&0&0\\
+Courtier suspendu, puis reprise &200&40&160&0&0\\
+Admission prioritaire &5&3&2&0&0\\
+Arrêt hors ligne &8&0&0&8&0\\
+Arrêt sans acquittement &20&0&0&20&0\\\bottomrule
+\end{tabular*}
+\end{center}
+\captext{Tableau 4.}{Bilans après arrêt. FIFO regroupe refus et évictions. Le solde $R-C-D$ est nul dans chaque cas, même lorsque toutes les trames sont perdues.}
+\begin{multicols}{2}
+\sub{Même perte, deux mécanismes}
+Sans courtier au démarrage, seules les huit places de la file sont disponibles. Les huit trames conservées attendent en moyenne 3,046~s en \q{1}, plus de 60 fois la cible nominale de 50~ms.
+
+Si le courtier reste connecté mais suspendu, 32 messages attendent aussi un acquittement. À la reprise, les 40 premiers numéros parviennent à l'abonné. Les deux essais perdent \textbf{80\,\% des trames}. Le bilan~\eqref{eq:bilan} explique pourquoi le second en préserve cinq fois plus.
+
+\sub{Priorité des alarmes}
+Deux trames normales (01, 02) et une importante (03) occupent trois places. L'alarme critique 04 évince 01. La trame normale 05 est refusée. Le test retrouve 02, 03 et 04 chez l'abonné. Les échanges propres à chaque QoS peuvent modifier l'ordre de livraison.
+
+\columnbreak
+\sub{Reconnexion et arrêt}
+Le fil réseau espace les tentatives de 1 à 30~s. Si la connexion se rompt, le courtier publie le testament \code{offline} à la place du statut \code{online}.
+
+Lors d'un arrêt normal, la passerelle cesse les lectures. Elle dispose par défaut de cinq secondes pour vider la file et confirmer le statut hors ligne. Avec un délai réduit à 300~ms, le dernier essai se termine en moins de deux secondes, fermeture des fils comprise. Les 20 messages sans confirmation comptent comme abandons locaux, même si le courtier a pu en recevoir certains.
+
+\sub{Interprétation du bilan}
+Un solde nul signifie que chaque trame est comptée. Un refus invite à revoir la capacité de la file, un abandon à examiner le délai d'arrêt. La file réside en mémoire et le courtier fonctionne sans persistance. Une coupure électrique peut effacer les deux états.
+\end{multicols}
+\page{Conclusion et perspectives}
+\begin{multicols}{2}\raggedcolumns
+\noindent À 1\,000~trames/s, les neuf configurations fonctionnent sans perte. Le pic de 14 trames en file ne suffit pas pour dimensionner la passerelle. D'après~\eqref{eq:temps}, la durée de panne visée est déterminante. Une interruption de deux secondes exige 2\,000 places si la file est vide et que tout retrait cesse.
+
+À 80\,000~trames/s, cinq essais sur six sont sans perte. À 100\,000, les six perdent entre 0,79 et 11,29\,\% des trames. Ces écarts sur un hôte partagé ne permettent pas d'estimer une probabilité de panne.
+
+La suspension du courtier illustre une autre limite. Les huit places en file protègent les trames en attente. Les 32 places supplémentaires ne sont utilisables que si le client peut encore soumettre des messages. La distinction entre ces deux réserves change le bilan de la panne.
+\columnbreak
+\sub{Limites et validation sur cible}
+Sous Ubuntu virtualisé avec AddressSanitizer, la moyenne en \q{2} atteint 56,34~ms pour une cible de 50~ms. Après activation de \code{MOSQ_OPT_TCP_NODELAY}, elle varie de 0,770 à 1,071~ms selon la compilation~[\src{7}]. Pour isoler l'effet de cette option, il faut refaire l'essai à charge et compilation identiques.
+
+Sur cible ARM et bus physique, nous proposons des essais prolongés avec abonné actif pour mesurer l'âge des données, les quantiles élevés et les dépassements d'échéance.
+
+\par\medskip\noindent\textbf{Annexe A. Reproduction et contributions}\par
+{\small
+Depuis la racine du dépôt~[\src{7}], lancer \code{make check} puis \code{make resource-profiles}. Le dossier \code{docs/paper} fournit le protocole, les bilans JSON et la source de l'article~[\src{11}].
+
+\textbf{Équipe 06, ENSAH.} Les trois volets couvrent l'acquisition CAN et la simulation, MQTT et la reprise, la file et la supervision. Nous remercions le Pr Nabil Kannouf pour son encadrement et ses supports de cours.\par}
+\end{multicols}
+\par\medskip\hrule\medskip{\centering\bfseries Références\par}
+\begin{multicols}{2}\raggedcolumns
+{\linespread{1.08}\small\setlength{\parskip}{3pt}
+\refentry{1}{N. Kannouf. \emph{Systèmes embarqués et temps réel. Recueil de mini-projets}. ENSAH, GI-GL, 2026--2027, sujet 06, p.~11 et annexe B, p.~22.}
+\refentry{2}{Linux Kernel Project. \href{https://docs.kernel.org/networking/can.html}{\emph{SocketCAN --- Controller Area Network}}, interfaces CAN brutes et pilote virtuel.}
+\refentry{3}{A. Banks et R. Gupta (dir.). \href{https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html}{\emph{MQTT Version 3.1.1}}. OASIS Standard, 29 octobre 2014, sections 3.1, 3.3 et 4.3.}
+\refentry{4}{D. Borsatti, W. Cerroni, F. Tonini et C. Raffaelli. \href{https://doi.org/10.1109/ICTON51198.2020.9203167}{From IoT to Cloud: Applications and Performance of the MQTT Protocol}. \emph{ICTON}, 1--4, 2020.}
+\refentry{5}{S. Kaul, R. Yates et M. Gruteser. \href{https://doi.org/10.1109/INFCOM.2012.6195689}{Real-time status: How often should one update?} \emph{IEEE INFOCOM}, 2731--2735, 2012.}
+\refentry{6}{N. Kannouf. \emph{Systèmes embarqués et temps réel. Séries de TD et TP}. ENSAH, 2026--2027, TD 2 et 6, TP 3. Édition avec corrigés, décembre 2026.}
+\refentry{7}{Équipe 06. \href{\repo/tree/562ed2ce71669627ccc8c57a3b22618ac2b4b7bf}{\emph{CAN MQTT Router}}, rév. \code{562ed2c}, code, décisions d'architecture et \href{\repo/blob/562ed2c/docs/validation/2026-12-10-v2.md}{validation du 10 décembre 2026}.}
+\refentry{8}{Linux man-pages. \href{https://man7.org/linux/man-pages/man7/socket.7.html}{\emph{socket}(7)}, option de notification des débordements \code{SO_RXQ_OVFL}.}
+\refentry{9}{Eclipse Foundation. \href{https://mosquitto.org/api/files/mosquitto-h.html}{\emph{libmosquitto API}}, fonctions de publication, rappels et gestion des fils.}
+\refentry{10}{Prometheus Authors. \href{https://prometheus.io/docs/practices/histograms/}{\emph{Histograms and summaries}}, quantiles et erreurs d'estimation.}
+\refentry{11}{Équipe 06. \href{\repo/tree/678a3d8ea99e0eb026f4be3cdc7b081a0bab8021/docs/paper}{\emph{Données expérimentales et protocole}}, décembre 2026. Profils, pannes et 42 essais de charge, rév. \code{678a3d8}.}
+\refentry{12}{J. D. C. Little. \href{https://doi.org/10.1287/opre.9.3.383}{A Proof for the Queuing Formula: $L=\lambda W$}. \emph{Operations Research}, 9(3), 383--387, 1961.}
+{\footnotesize Ressources en ligne consultées le 23 décembre 2026.}
+}
+\end{multicols}
+\end{document}

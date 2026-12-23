@@ -1,0 +1,7 @@
+services:
+  can-bus:
+    image: can-mqtt-router-can-bus
+  gateway:
+    image: can-mqtt-router-gateway
+  simulator:
+    image: can-mqtt-router-simulator

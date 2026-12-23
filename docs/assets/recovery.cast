@@ -1,0 +1,10 @@
+{"version": 2, "width": 68, "height": 16, "timestamp": 1798055434, "env": {"SHELL": "/usr/bin/zsh", "TERM": "xterm-256color"}}
+[5.685109, "o", "\u001b[36mvcan0  ->  Mosquitto     BUFFER_CAPACITY=8\u001b[0m\r\n"]
+[5.844361, "o", "\u001b[32m\r\n> simulator replay --trace simulator/traces/demo.jsonl\u001b[0m\r\n"]
+[7.804452, "o", "\u001b[37m{\"sent\": 5, \"mode\": \"replay\"}\u001b[0m\r\n"]
+[7.804493, "o", "\u001b[37mcan/100/data  {\"id\":\"100\",\"extended\":false,\"dlc\":2,\"data\":\"1388\"}\u001b[0m\r\n"]
+[7.876694, "o", "\u001b[36mreceived=5  completed=5  queue=0  dropped=0\u001b[0m\r\n\u001b[32m\r\n> docker compose stop broker\u001b[0m\r\n"]
+[8.433612, "o", "\u001b[32m> simulator load --count 12 --rate 10\u001b[0m\r\n"]
+[10.531812, "o", "\u001b[37m{\"sent\": 12, \"mode\": \"load\"}\u001b[0m\r\n"]
+[10.612101, "o", "\u001b[33mreceived=17  completed=5  queue=8  dropped=4\u001b[0m\r\n\u001b[32m\r\n> docker compose start broker\u001b[0m\r\n"]
+[15.739156, "o", "\u001b[36mreceived=17  completed=13  queue=0  dropped=4\u001b[0m\r\n"]

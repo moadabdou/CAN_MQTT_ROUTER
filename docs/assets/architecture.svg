@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 442" role="img" aria-labelledby="t d">
+<title id="t">Gateway execution paths</title>
+<desc id="d">The SocketCAN receiver fills a FIFO. The main loop submits messages and the network loop records completion. Logs and Prometheus read consistent snapshots.</desc>
+<defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#11746e"/></marker>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#102a40;font-size:22px;font-weight:700;text-anchor:middle}
+.sub{font-size:18px;font-weight:400;fill:#3a566c}.tag{font-size:16px;letter-spacing:2px;fill:#116964}
+.edge{stroke:#11746e;fill:none;stroke-width:2.6;marker-end:url(#arr)}
+</style>
+</defs>
+<rect width="1100" height="442" rx="5" fill="#ffffff"/>
+<rect x="196" y="26" width="692" height="274" rx="8" stroke="#77acac" stroke-dasharray="7 5" stroke-width="2" fill="#eef8f6"/>
+<text x="542" y="60" class="tag">GATEWAY PROCESS   /   C11 + POSIX</text>
+<g fill="#fff" stroke="#8aa7bc" stroke-width="1.6">
+<rect x="22" y="92" width="143" height="82" rx="4"/><rect x="220" y="92" width="166" height="82" rx="4"/>
+<rect x="431" y="92" width="174" height="82" rx="4"/><rect x="650" y="92" width="213" height="82" rx="4"/>
+<rect x="921" y="92" width="157" height="82" rx="4"/>
+<rect x="650" y="210" width="213" height="66" rx="4"/><rect x="220" y="210" width="385" height="66" rx="4"/>
+<rect x="36" y="341" width="315" height="74" rx="4"/><rect x="406" y="341" width="300" height="74" rx="4"/><rect x="761" y="341" width="303" height="74" rx="4"/>
+</g>
+<path class="edge" d="M165 133H218"/><path class="edge" d="M386 133H429"/><path class="edge" d="M605 133H648"/>
+<path class="edge" d="M863 133H919"/><path class="edge" d="M1000 174V243H865"/>
+<path class="edge" d="M650 243H607"/><path class="edge" d="M518 174V208"/>
+<path class="edge" d="M291 276V318H194V339"/><path class="edge" d="M556 276V339"/><path class="edge" d="M706 378H759"/>
+<text x="94" y="125">vcan0</text><text x="94" y="152" class="sub">CAN_RAW</text>
+<text x="303" y="125">RX thread</text><text x="303" y="152" class="sub">validate + time</text>
+<text x="518" y="125">Ring buffer</text><text x="518" y="152" class="sub">1,024 frames</text>
+<text x="756" y="125">Main loop</text><text x="756" y="152" class="sub">publish + track ID</text>
+<text x="1000" y="125">Mosquitto</text><text x="1000" y="152" class="sub">MQTT broker</text>
+<text x="756" y="237">Network loop</text><text x="756" y="260" class="sub">callbacks + retry</text>
+<text x="412" y="237">Shared counters</text><text x="412" y="260" class="sub">snapshot under the FIFO lock</text>
+<text x="193" y="372">Async logger</text><text x="193" y="398" class="sub">JSON Lines → stdout</text>
+<text x="556" y="372">HTTP exporter</text><text x="556" y="398" class="sub">/metrics</text>
+<text x="912" y="372">Prometheus + Grafana</text><text x="912" y="398" class="sub">scrape + visualize</text>
+</svg>

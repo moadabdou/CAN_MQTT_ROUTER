@@ -369,3 +369,93 @@
   remain running. Compose resolution, Make dry runs and whitespace checks pass.
 - Updated README and operations. Requirements: EF-10/11 (operator controls).
   Required Ubuntu PR checks remain pending before merge.
+
+## 2026-12-23 — Project 06 report and executable README
+
+The course collection, available after the v2 handoff, identifies mini-project
+06 on p. 11 and the ten-page report outline in Annex B. Added the
+[French paper](paper/router.pdf), [source and evidence](paper/README.md)
+and a guided replay, illustrated architecture, admission example and saturation
+chart. The three work areas follow the project specification. The live Google
+Slides cover credits Ayoub EL HILALI, Ibrahim El Bouabdellaoui and Moad El
+Abdellaoui. The earlier local exports use numbered speaker roles.
+
+Replayed all five trace messages in a separate Compose project. Ran 27
+subscriber-free virtual CAN stress trials using the validated runtime binary.
+All three 80k/s trials were lossless. The three 100k/s trials filled the FIFO.
+The paper separates these from the December 10 subscriber and resource tests.
+Checked final counters and table calculations with the analysis script, built
+the ten-page PDF twice, inspected rendered pages, and reviewed local GitHub-style
+README layouts at 390 and 960 px. No gateway behavior changed. Revert the
+documentation commit to restore the preceding guide.
+
+The paper cover and README use the university and ENSAH logos embedded in
+the live presentation. Rechecked the ten-page PDF and both README layouts.
+
+### Monochrome two-column edition
+
+Set the paper in Latin Modern with two-column text, full-width figures and
+tables, and matching French and English abstracts. The original presentation
+logo masks print in black. Verified ten A4 pages, no TeX box warnings and no
+colour in the rendered pages. The GitHub guide retains its colour graphics.
+
+Restored the original school colours and distinguished figure paths with
+colour. All typeset text, labels and mathematics remain black on white.
+
+### French project guide
+
+The root README now opens in French and links to README.en.md. Both versions
+use the JSON log field names in the accounting equation. Translated both
+animations, the task diagram and the throughput chart. Kept the original
+Grafana captures and executable examples. Checked local targets, anchors,
+GIF frames and 390 px and 960 px layouts in both languages.
+
+### Follow-up on the saturation estimate
+
+Repeated the 80k/s and 100k/s settings and sampled the intermediate rates in
+three shuffled rounds using the same gateway binary. All 15 final accounting
+checks passed. One of the three new 80k/s runs dropped 7,939 frames. Archived
+all runs, including the zero-loss 90k/s observation. The two campaigns must be
+distinguished when interpreting the original rate plot.
+
+### Scientific revision
+
+Revised both abstracts, Figure 3, discussion and the French and English
+READMEs to distinguish the initial 27 trials from the 15 follow-up runs.
+Added related work on information age and end-to-end MQTT latency, a
+queue recovery estimate and links to all twelve references. Rebuilt with
+pdfLaTeX twice, inspected all ten pages, verified black text and internal
+links, and ran the analysis script on all archived observations.
+
+### README readability and live outage demo
+
+Replaced the decorative banner with an architecture-first guide in French
+and English. Added narrow-screen diagrams and a compact test index. Kept
+the priority example expandable and replaced the original sweep chart with
+a table covering both campaigns.
+
+Recorded scripts/demo-recovery.py with asciinema on a private Compose bus
+and broker. The GIF loops from the final frame for static readers. The raw
+cast retains the original timing. A second run reproduced all output and
+cleaned up its project. Both runs received 17 frames, completed 13 and
+rejected four with an eight-slot FIFO. Checked links, command syntax and
+local GitHub-style renderings at 360, 390, 768 and 960 px.
+
+## 2026-12-23 — Bilingual README walkthrough
+
+Expanded the French and English guides around the five-frame replay, real
+Grafana captures, broker outage recording and paused-broker integration test.
+Restored the priority animation inline and added a worked accounting example.
+Checked local links, heading anchors, shell syntax, GIF frames and replay data.
+Reviewed local GitHub-style renderings at 360, 390, 768 and 960 px. Replaced
+the settings table with a list to avoid horizontal scrolling on phones.
+
+## 2026-12-23 — Paper readability and figures
+
+Reworked the ten-page article around a worked frame balance, publication
+pseudocode, a combined latency table and plot, and the broker suspension
+sequence. Figure 4 uses ordered states without a measured time axis.
+Reviewed all rendered pages and corrected the timeline, column breaks and
+figure spacing. The final two-pass build has ten A4 pages and no layout
+warnings. Recomputed the archived statistics with analyze.py and checked
+the plot values against all nine profiles and fifteen follow-up runs.
