@@ -409,3 +409,11 @@ use the JSON log field names in the accounting equation. Translated both
 animations, the task diagram and the throughput chart. Kept the original
 Grafana captures and executable examples. Checked local targets, anchors,
 GIF frames and 390 px and 960 px layouts in both languages.
+
+### Follow-up on the saturation estimate
+
+Repeated the 80k/s and 100k/s settings and sampled the intermediate rates in
+three shuffled rounds using the same gateway binary. All 15 final accounting
+checks passed. One of the three new 80k/s runs dropped 7,939 frames. Archived
+all runs, including the zero-loss 90k/s observation. The two campaigns must be
+distinguished when interpreting the original rate plot.

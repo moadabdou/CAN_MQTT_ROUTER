@@ -24,10 +24,13 @@ Run `python3 docs/paper/analyze.py` with the standard library. It checks final a
 | [profiles.json](profiles.json) | [December 10 resource matrix](../validation/2026-12-10-v2.md) | One 10,000-frame run per CPU/RAM pair, subscriber connected |
 | [faults.json](faults.json) | Selected final JSON records from the same deployment suite, keyed by test name | Five faults or overload cases and one subscriber-verified baseline |
 | [sweep.jsonl](sweep.jsonl) · [high.jsonl](high.jsonl) | December 23 virtual CAN sweep, in execution order | 18 lower-rate and 9 higher-rate runs without a subscriber |
+| [boundary.jsonl](boundary.jsonl) | December 23 follow-up, in execution order | Three shuffled rounds at 80, 85, 90, 95 and 100 thousand frames/s, no subscriber |
 
-The December 23 experiment used the default gateway settings at [562ed2c](https://github.com/moadabdou/CAN_MQTT_ROUTER/tree/562ed2ce71669627ccc8c57a3b22618ac2b4b7bf). The runtime executable matched the [validated binary](../validation/2026-12-10-v2.md) by SHA-256. The generator uses Python CAN_RAW sockets in the simulator image. Frames carry a four-byte big-endian sequence. The two blocks use independent seeded shuffles. A fresh gateway connects to the same broker within each block. The gateway waits one second after injection before the stop request. No application subscriber verifies payloads during the sweep.
+The December 23 experiment used the default gateway settings at [562ed2c](https://github.com/moadabdou/CAN_MQTT_ROUTER/tree/562ed2ce71669627ccc8c57a3b22618ac2b4b7bf). The runtime executable matched the [validated binary](../validation/2026-12-10-v2.md) by SHA-256. The generator uses Python CAN_RAW sockets in the simulator image. Frames carry a four-byte big-endian sequence. The original two blocks use separate shuffles with seed 6. The follow-up uses seed 23 and reshuffles the five rates once per round. Each round contains every rate once. A fresh gateway connects to the same broker within each block. The test runner waits one second after injection before the stop request. No application subscriber verifies payloads during the sweep.
 
 Useful rate is final completions divided by elapsed injection time. It includes completions during drain. Loss is calculated per run from counts. Table 3 reports the median of three rates, the range of loss percentages, the highest queue peak and the median of three QoS 2 means. The occupancy check weights class means by completed counts. The initial and final transients limit its accuracy. These short trials cannot establish a sustainable hardware limit.
+
+Figure 3a and Table 3 report only the 27 original trials. Figure 3b shows all 15 follow-up observations, in round order within each rate. Five of the six trials at 80,000 frames/s were loss-free. At 100,000, all six lost frames (0.79–11.29%). The machine was shared, with no controls for other workloads, CPU frequency or scheduler delays. The summaries cannot identify the cause of between-run variation. The two campaigns are reported separately to preserve that distinction.
 
 ## Repeat the tests
 
@@ -42,6 +45,7 @@ mkdir -p build-paper
   docker compose --profile demo build can-bus gateway simulator
   python3 docs/paper/sweep.py > build-paper/sweep.jsonl
   python3 docs/paper/sweep.py --high > build-paper/high.jsonl
+  python3 docs/paper/sweep.py --boundary > build-paper/boundary.jsonl
 )
 ```
 

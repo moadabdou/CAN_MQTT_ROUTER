@@ -52,3 +52,26 @@ for row in runs:
     if row['rate'] == 200000:
         area_ms = sum(n * t for n, t in zip(row['qos_completed'], row['latency_mean_ms']))
         print(round(area_ms / 1000 / row['seconds'], 2))
+
+boundary = [json.loads(line) for line in (ROOT / 'boundary.jsonl').read_text().splitlines()]
+levels = [80000, 85000, 90000, 95000, 100000]
+assert len(boundary) == 3 * len(levels)
+for start in range(0, len(boundary), len(levels)):
+    assert sorted(r['rate'] for r in boundary[start:start + len(levels)]) == levels
+for row in boundary:
+    verify(row)
+    assert row['received'] == 4 * row['rate'] and row['kernel_dropped'] == 0
+    assert row['dropped'] == row['fifo_dropped']
+    assert 0 <= row['queue_high_water'] <= 1024
+
+print('Figure 3b: offered  loss by round (%)  dropped frames by round')
+for rate in levels:
+    rows = [r for r in boundary if r['rate'] == rate]
+    losses = [100 * r['dropped'] / r['received'] for r in rows]
+    print(rate, *(f'{x:.4f}' for x in losses), [r['dropped'] for r in rows])
+
+print('All trials at shared rates: rate  loss-free runs  total runs  loss range (%)')
+for rate in (80000, 100000):
+    rows = [r for r in runs + boundary if r['rate'] == rate]
+    losses = [100 * r['dropped'] / r['received'] for r in rows]
+    print(rate, losses.count(0), len(rows), f'{min(losses):.2f}–{max(losses):.2f}')
